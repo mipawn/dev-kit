@@ -1,46 +1,40 @@
 # Dev Kit
 
-家里维护通用规则与工具策略，其他电脑只接收选定版本。安装用 Node.js 20+。每台机器独立保留项目知识、任务、账号和验证记录。日常直接向 Agent 描述需求。
+在家维护通用规则和技能，其他电脑按需更新。项目知识、任务、账号和验证记录各自留在本机。
 
-## 首选 npx，按版本接收更新
+## 一条命令安装或更新
 
-可用 Node.js 20+、npm 自带的 [npx](https://docs.npmjs.com/cli/v11/commands/npx/) 和已有 Git。公司电脑无需配置个人 SSH 密钥、令牌或 Git 身份。只使用公司允许的公开来源，不从公司端上传。Dev Kit 不需要发布到 npm。
-
-在业务目录外执行下列命令。将 COMMIT_SHA 换成 [mipawn/dev-kit 的提交历史](https://github.com/mipawn/dev-kit/commits) 中已核对的完整提交 SHA。示例使用公开仓库的 [Git HTTPS 地址](https://docs.npmjs.com/cli/v11/using-npm/package-spec/#git-urls)，先看安装范围。
+准备好 Node.js 20+、[npx](https://docs.npmjs.com/cli/v11/commands/npx/) 和 Git。在业务仓库外运行，首次安装和以后更新都用同一条命令。
 
 ```sh
-cd "$HOME"
-kit="git+https://github.com/mipawn/dev-kit.git#COMMIT_SHA"
-npx --package="$kit" -- dev-kit install
+npx -y github:mipawn/dev-kit install --apply
 ```
 
-确认预览后再应用。同一轮预览、写入与核对使用同一提交。npx 提示下载包和 Dev Kit 的 --apply 是两个独立动作。
+每次运行都跟随 [GitHub 默认分支](https://github.com/mipawn/dev-kit)。公开仓库无需个人 GitHub 密钥或令牌。安装器自动识别[已有客户端目录](#四端入口)，只写入有变化的文件和链接，写入前自动备份。看到“已与安装源一致”就无需再操作。更新后开新会话加载规则。
+
+去掉 `--apply` 可先预览。用以下命令检查安装结果和可选工具。
 
 ```sh
-npx --package="$kit" -- dev-kit install --apply &&
-npx --package="$kit" -- dev-kit doctor
+npx -y github:mipawn/dev-kit doctor
 ```
 
-更新时将 kit 换成新提交的地址，仍然先预览。
+**遇到冲突先停。** 核对“需确认”的路径，确认归 Dev Kit 管理后才加 `--adopt` 预览，再决定是否加 `--apply`。不得覆盖公司受管设置或其他工具的文件。
+
+### 固定版本与备用下载方式
+
+需要在多台机器复现同一版本时，将 `COMMIT_SHA` 换成[提交历史](https://github.com/mipawn/dev-kit/commits)中的完整提交 SHA。
 
 ```sh
-npx --package="$kit" -- dev-kit update
+npx -y github:mipawn/dev-kit#COMMIT_SHA install --apply
 ```
+
+如果本机 Git 强制使用 SSH 或提示登录，可直接通过 HTTPS 获取[该提交的归档](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)，无需修改公司 Git 配置。
 
 ```sh
-npx --package="$kit" -- dev-kit update --apply &&
-npx --package="$kit" -- dev-kit doctor
+npx -y https://github.com/mipawn/dev-kit/archive/COMMIT_SHA.tar.gz install --apply
 ```
 
-如果本机 Git 将 HTTPS 重写为 SSH，或 Git 方式要求个人认证，不改公司 Git 配置。可直接换用 [GitHub 归档](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives) 的 [HTTPS tarball](https://docs.npmjs.com/cli/v11/using-npm/package-spec/#tarballs)，仍用上面的 npx 命令。
-
-```sh
-kit="https://github.com/mipawn/dev-kit/archive/COMMIT_SHA.tar.gz"
-```
-
-始终写明可信来源，避免误用注册表中的同名包。安装副本留在 ~/.agents，日常不需要联网更新。若无法使用 npx，可在允许的渠道下载同一提交的 ZIP，解压后运行 `node devkit.mjs` 加对应子命令。
-
-**遇到冲突先停。** 先核对“需确认”的路径，确认归 Dev Kit 管理后才加 --adopt 预览，再决定是否加 --apply。不得覆盖公司受管设置或其他工具的文件。更新后开新会话检查加载情况。
+只使用公司允许的来源。若无法使用 npx，可下载同一提交的 ZIP，解压后运行 `node devkit.mjs install --apply`。
 
 ## 如何选能力
 
