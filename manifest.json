@@ -1,0 +1,38 @@
+{
+  "clients": {
+    "codex": {
+      "dir": ".codex",
+      "rules": "AGENTS.md"
+    },
+    "claude": {
+      "dir": ".claude",
+      "rules": "CLAUDE.md",
+      "skills": true
+    },
+    "antigravity": {
+      "dir": ".gemini/config",
+      "rules": "AGENTS.md",
+      "skills": true
+    },
+    "dsh": {
+      "dir": ".dsh",
+      "rules": "AGENTS.md"
+    }
+  },
+  "tools": {
+    "项目差异": "git",
+    "代码搜索": "rg",
+    "Node 版本管理": "fnm",
+    "前端依赖": "pnpm",
+    "Java 工程": "java",
+    "可选 HTML 端测报告": "python3",
+    "页面操作": "playwright-cli",
+    "性能与深度网络": "chrome-devtools",
+    "指定 Ego 浏览器": "ego-browser",
+    "指定桌面操作": "cua-driver",
+    "接口文档与套件": "apifox",
+    "HTTP 调用": "curl",
+    "SQL 数据核对": "dbx",
+    "Redis 命令（按需启动）": "dbx-mcp"
+  }
+}

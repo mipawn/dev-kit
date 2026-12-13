@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web E2E 验收报告</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #101828;
+      --ink-2: #344054;
+      --ink-3: #667085;
+      --ink-4: #98a2b3;
+      --rule: #e4e7ec;
+      --rule-soft: #eef0f4;
+      --pass: #067647;
+      --pass-bg: #ecfdf3;
+      --pass-line: #abefc6;
+      --pass-dot: #12b76a;
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --warn-line: #fedf89;
+      --fail: #b42318;
+      --fail-bg: #fef3f2;
+      --fail-line: #fecdca;
+      --info: #3538cd;
+      --info-bg: #eef4ff;
+      --info-line: #c7d7fe;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      padding: 46px 28px 84px;
+      background: #ffffff;
+      color: var(--ink-2);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    code {
+      background: #f2f4f7;
+      color: #1d2939;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* 第一区块：报头与检查概览（无卡片，靠字号与分隔线分层） */
+    .summary-card {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 0;
+    }
+    .summary-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+    .summary-head-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .badge {
+      flex-shrink: 0;
+      padding: 3px 9px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .badge-pass { background: var(--pass-bg); color: var(--pass); border-color: var(--pass-line); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+    .badge-fail { background: var(--fail-bg); color: var(--fail); border-color: var(--fail-line); }
+    .badge-pending { background: var(--info-bg); color: var(--info); border-color: var(--info-line); }
+
+    .stat-pill {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-pass { color: var(--pass); }
+    .stat-fail { color: var(--fail); }
+    .stat-neutral { color: var(--ink-4); }
+
+    .time-text {
+      font-size: 12px;
+      color: var(--ink-4);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-text {
+      margin: 0;
+      max-width: 30em;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.55;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 18px;
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+    .branch-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      word-break: break-word;
+    }
+    .meta-pill {
+      color: var(--ink-3);
+      word-break: break-word;
+    }
+
+    .summary-divider {
+      border: 0;
+      border-top: 1px solid var(--rule-soft);
+      margin: 0;
+    }
+
+    .subblock {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .subblock-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink-3);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .count-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-4);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 问题清单 */
+    .issue-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .issue-item {
+      border-left: 3px solid #f04438;
+      border-radius: 0 6px 6px 0;
+      background: #fffbfa;
+      padding: 10px 14px;
+    }
+    .issue-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fail);
+      margin-bottom: 4px;
+    }
+    .issue-row {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--ink-2);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .issue-key {
+      color: var(--ink-3);
+      font-weight: 600;
+      margin-right: 8px;
+    }
+
+    /* 通过项清单 */
+    .passed-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+    }
+    .passed-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid var(--rule-soft);
+    }
+    .passed-item:first-child { border-top: 0; }
+    .check-icon {
+      flex-shrink: 0;
+      display: block;
+      width: 13px;
+      color: var(--pass-dot);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.95;
+      text-align: center;
+    }
+    .passed-content {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--ink-2);
+      word-break: break-word;
+    }
+    .check-tag {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+    .check-tag::after {
+      content: "·";
+      margin: 0 7px;
+      color: #d0d5dd;
+      font-weight: 400;
+    }
+
+    /* 第二区块：验收节点明细（图文纵向排列，截图为证据主体） */
+    .points-section {
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 22px 0 0;
+      border-top: 1px solid var(--rule);
+    }
+    .section-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-2);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .section-hint {
+      font-size: 12px;
+      color: var(--ink-4);
+    }
+
+    .point-list {
+      display: flex;
+      flex-direction: column;
+      gap: 42px;
+      margin-top: 26px;
+    }
+    .point-card {
+      display: flex;
+      flex-direction: column;
+    }
+    .point-body {
+      min-width: 0;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .point-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .point-index {
+      min-width: 18px;
+      color: var(--ink-4);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .point-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.55;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .point-note {
+      margin: 0;
+      max-width: 40em;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--ink-3);
+      word-break: break-word;
+    }
+
+    .point-thumb-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: #ffffff;
+      cursor: zoom-in;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .point-thumb-btn:hover {
+      border-color: #d0d5dd;
+      box-shadow: 0 10px 26px -14px rgba(16, 24, 40, 0.3);
+    }
+    .point-thumb-btn img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 620px;
+      background: #ffffff;
+    }
+    .thumb-zoom-chip {
+      pointer-events: none;
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #f8fafc;
+      background: rgba(16, 24, 40, 0.68);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .point-thumb-btn:hover .thumb-zoom-chip,
+    .point-thumb-btn:focus-visible .thumb-zoom-chip {
+      opacity: 1;
+    }
+
+    .point-caption {
+      margin-top: 7px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink-3);
+      word-break: break-all;
+    }
+
+    .empty-state {
+      padding: 14px 16px;
+      border: 1px dashed var(--rule);
+      border-radius: 8px;
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+
+    /* 第三区块：环境清理说明 */
+    .cleanup-bar {
+      margin-top: 44px;
+      padding: 20px 0 0;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--ink-3);
+    }
+
+    /* 通用按钮 */
+    .nav-btn, .tool-btn {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: #ffffff;
+      color: var(--ink-2);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .nav-btn:hover, .tool-btn:hover { background: #f9fafb; border-color: #d0d5dd; }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* 全屏 Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0b0f19;
+      display: none;
+      flex-direction: column;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      color: #e4e7ec;
+      background: rgba(11, 15, 25, 0.96);
+      border-bottom: 1px solid rgba(152, 162, 179, 0.18);
+    }
+    .toolbar-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 320px;
+    }
+    .lb-title-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f9fafb;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .zoom-readout {
+      min-width: 48px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d0d5dd;
+    }
+    .hint-text {
+      font-size: 11px;
+      color: #98a2b3;
+      margin-right: 4px;
+    }
+    .lightbox-bar .tool-btn, .lightbox-bar .nav-btn {
+      background: #1d2939;
+      color: #f9fafb;
+      border-color: #344054;
+    }
+    .lightbox-bar .tool-btn:hover, .lightbox-bar .nav-btn:hover {
+      background: #344054;
+    }
+    .lightbox-bar code {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f9fafb;
+    }
+    .canvas-stage {
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-stage.dragging { cursor: grabbing; }
+    .canvas-stage img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      max-width: none;
+      max-height: none;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      background: #ffffff;
+    }
+    .lightbox-stage {
+      flex: 1;
+      height: auto;
+      background: transparent;
+    }
+    .lightbox-caption {
+      padding: 8px 16px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #d0d5dd;
+      background: rgba(11, 15, 25, 0.96);
+      border-top: 1px solid rgba(152, 162, 179, 0.18);
+      text-align: center;
+      word-break: break-word;
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 24px 16px 56px; }
+      .summary-text { font-size: 18px; }
+      .hint-text { display: none; }
+      .point-list { gap: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. 顶部总结与检查结果 -->
+    <section class="summary-card" aria-label="验收总结与检查结果">
+      <div class="summary-head">
+        <div class="summary-head-left">
+          <span id="status-badge" class="badge badge-pending">待确认</span>
+          <span id="stat-passed" class="stat-pill stat-pass" hidden></span>
+          <span id="stat-issues" class="stat-pill stat-fail" hidden></span>
+          <span id="stat-images" class="stat-pill stat-neutral" hidden></span>
+        </div>
+        <span id="time-text" class="time-text" hidden></span>
+      </div>
+
+      <h1 id="summary-text" class="summary-text">Web E2E 端测报告</h1>
+
+      <div id="meta-row" class="meta-row" hidden>
+        <span id="branch-pill" class="branch-pill" hidden></span>
+        <span id="env-pill" class="meta-pill" hidden></span>
+      </div>
+
+      <div id="issues-block" class="subblock" hidden>
+        <hr class="summary-divider" />
+        <h2 class="subblock-title">发现的问题 <span id="issues-count" class="count-chip">0</span></h2>
+        <ul id="issues-list" class="issue-list"></ul>
+      </div>
+
+      <div id="passed-block" class="subblock" hidden>
+        <hr class="summary-divider" />
+        <h2 class="subblock-title">通过的检查项 <span id="passed-count" class="count-chip">0</span></h2>
+        <ul id="passed-list" class="passed-list"></ul>
+      </div>
+    </section>
+
+    <!-- 2. 下方按点排列的验收节点明细 -->
+    <section class="points-section" aria-label="验收节点明细">
+      <div class="section-header">
+        <h2 class="section-title">验收节点明细 <span id="points-count" class="count-chip">0</span></h2>
+        <span id="points-hint" class="section-hint" hidden>点击图片可放大查看原图，支持滚轮缩放与拖拽</span>
+      </div>
+      <div id="point-list" class="point-list" hidden></div>
+      <div id="empty-state" class="empty-state" hidden>本次报告暂未附带截图。</div>
+    </section>
+
+    <!-- 3. 环境清理说明 -->
+    <footer id="cleanup-bar" class="cleanup-bar" hidden>
+      <span id="cleanup-text"></span>
+      <span>点击图片放大后可滚轮缩放、拖拽平移，← / → 切换截图，Esc 关闭。</span>
+    </footer>
+  </div>
+
+  <!-- 全屏 Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="全屏看图器">
+    <div class="lightbox-bar">
+      <div class="toolbar-info">
+        <button id="lb-prev-btn" class="nav-btn" type="button" title="上一张 (←)">‹</button>
+        <span id="lb-title" class="lb-title-text"></span>
+        <button id="lb-next-btn" class="nav-btn" type="button" title="下一张 (→)">›</button>
+      </div>
+      <div class="toolbar-controls">
+        <button id="lb-zoom-out-btn" class="tool-btn" type="button" title="缩小">−</button>
+        <span id="lb-zoom-readout" class="zoom-readout">100%</span>
+        <button id="lb-zoom-in-btn" class="tool-btn" type="button" title="放大">+</button>
+        <button id="lb-zoom-fit-btn" class="tool-btn" type="button">适应</button>
+        <button id="lb-zoom-one-btn" class="tool-btn" type="button">1:1</button>
+        <button id="lb-copy-btn" class="tool-btn" type="button" title="复制当前图片 (⌘C / Ctrl+C)">复制图片</button>
+        <span class="hint-text">滚轮缩放 · 拖拽平移 · 右键复制图片</span>
+        <button id="lb-close-btn" class="tool-btn" type="button" title="退出全屏 (Esc)">关闭 (Esc)</button>
+      </div>
+    </div>
+    <div id="lb-stage" class="canvas-stage lightbox-stage">
+      <img id="lb-img" alt="全屏端测截图" draggable="false" />
+    </div>
+    <div id="lb-caption" class="lightbox-caption" hidden></div>
+  </div>
+
+  <script id="report-data" type="application/json">__REPORT_DATA_JSON__</script>
+  <script>
+    (function () {
+      const WHEEL_SENSITIVITY = 0.0012;
+      const PINCH_SENSITIVITY = 0.004;
+      const MAX_WHEEL_DELTA = 100;
+      const LINE_DELTA_PX = 16;
+      const PAGE_DELTA_PX = 240;
+      const BUTTON_ZOOM_FACTOR = 1.2;
+      const DRAG_CLICK_THRESHOLD = 4;
+
+      const STATUS_MAP = {
+        pass: { label: '已通过 · 待确认', cls: 'badge-pass' },
+        warn: { label: '发现问题 · 待确认', cls: 'badge-warn' },
+        fail: { label: '未通过 · 待确认', cls: 'badge-fail' },
+        pending: { label: '待用户对照确认', cls: 'badge-pending' }
+      };
+
+      function parseReportData() {
+        const raw = document.getElementById('report-data').textContent.trim();
+        if (!raw || raw === '__REPORT_' + 'DATA_JSON__') {
+          return { status: 'pending', summary: '未提供报告数据', images: [], issues: [], passed: [] };
+        }
+        return JSON.parse(raw);
+      }
+
+      function stripLeadingIndex(title, index) {
+        const raw = String(title || '').trim();
+        if (!raw) return `验收节点 ${index + 1}`;
+        const match = raw.match(/^0*(\d+)\s*[.、:：\-\)]\s*(.+)$/);
+        if (match && Number(match[1]) === index + 1 && match[2].trim()) {
+          return match[2].trim();
+        }
+        return raw;
+      }
+
+      function appendPassedContent(container, item) {
+        if (typeof item === 'string') {
+          const text = item.trim();
+          const tagMatch = text.match(/^【([^】]+)】\s*(.*)$/);
+          if (tagMatch) {
+            const tag = document.createElement('span');
+            tag.className = 'check-tag';
+            tag.textContent = tagMatch[1];
+            container.appendChild(tag);
+            container.appendChild(document.createTextNode(tagMatch[2]));
+            return;
+          }
+          container.textContent = text;
+          return;
+        }
+
+        const title = item && item.title ? String(item.title).trim() : '';
+        const detail = item && item.detail ? String(item.detail).trim() : '';
+        if (title && detail) {
+          const tag = document.createElement('span');
+          tag.className = 'check-tag';
+          tag.textContent = title;
+          container.appendChild(tag);
+          container.appendChild(document.createTextNode(detail));
+        } else {
+          container.textContent = title || detail;
+        }
+      }
+
+      class ImageCanvas {
+        constructor(stageEl, imgEl, readoutEl, onBackdropClick) {
+          this.stage = stageEl;
+          this.img = imgEl;
+          this.readout = readoutEl;
+          this.onBackdropClick = onBackdropClick;
+          this.scale = 1;
+          this.tx = 0;
+          this.ty = 0;
+          this.dragging = false;
+          this.dragMoved = false;
+          this.startX = 0;
+          this.startY = 0;
+          this.originTx = 0;
+          this.originTy = 0;
+          this.bindEvents();
+        }
+
+        apply() {
+          this.img.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.scale})`;
+          this.readout.textContent = `${Math.round(this.scale * 100)}%`;
+        }
+
+        getFitScale() {
+          const nw = this.img.naturalWidth;
+          const nh = this.img.naturalHeight;
+          const sw = this.stage.clientWidth;
+          const sh = this.stage.clientHeight;
+          if (!nw || !nh || !sw || !sh) return 1;
+          return Math.min((sw - 24) / nw, (sh - 24) / nh, 1);
+        }
+
+        fit() {
+          const nw = this.img.naturalWidth;
+          const nh = this.img.naturalHeight;
+          const sw = this.stage.clientWidth;
+          const sh = this.stage.clientHeight;
+          if (!nw || !nh || !sw || !sh) return;
+          this.scale = this.getFitScale();
+          this.tx = (sw - nw * this.scale) / 2;
+          this.ty = (sh - nh * this.scale) / 2;
+          this.apply();
+        }
+
+        setScaleAt(nextScale, anchorX, anchorY) {
+          const clamped = Math.min(5, Math.max(0.2, nextScale));
+          const ratio = clamped / this.scale;
+          this.tx = anchorX - (anchorX - this.tx) * ratio;
+          this.ty = anchorY - (anchorY - this.ty) * ratio;
+          this.scale = clamped;
+          this.apply();
+        }
+
+        zoomBy(factor) {
+          const rect = this.stage.getBoundingClientRect();
+          this.setScaleAt(this.scale * factor, rect.width / 2, rect.height / 2);
+        }
+
+        setOneToOne(anchorX, anchorY) {
+          const rect = this.stage.getBoundingClientRect();
+          const cx = typeof anchorX === 'number' ? anchorX : rect.width / 2;
+          const cy = typeof anchorY === 'number' ? anchorY : rect.height / 2;
+          if (this.img.naturalWidth && rect.width) {
+            this.setScaleAt(1, cx, cy);
+          }
+        }
+
+        setSource(src, alt) {
+          this.img.alt = alt || '端测截图';
+          this.img.onload = () => this.fit();
+          this.img.src = src;
+          if (this.img.complete && this.img.naturalWidth) {
+            if (!this.stage.clientWidth) {
+              requestAnimationFrame(() => this.fit());
+            } else {
+              this.fit();
+            }
+          }
+        }
+
+        bindEvents() {
+          this.img.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+          });
+
+          this.stage.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            let delta = e.deltaY;
+            if (e.deltaMode === 1) delta *= LINE_DELTA_PX;
+            else if (e.deltaMode === 2) delta *= PAGE_DELTA_PX;
+            if (!delta) return;
+
+            const clampedDelta = Math.max(-MAX_WHEEL_DELTA, Math.min(MAX_WHEEL_DELTA, delta));
+            const sensitivity = e.ctrlKey ? PINCH_SENSITIVITY : WHEEL_SENSITIVITY;
+            const factor = Math.exp(-clampedDelta * sensitivity);
+
+            const rect = this.stage.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            this.setScaleAt(this.scale * factor, mx, my);
+          }, { passive: false });
+
+          this.stage.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            this.dragging = true;
+            this.dragMoved = false;
+            this.startX = e.clientX;
+            this.startY = e.clientY;
+            this.originTx = this.tx;
+            this.originTy = this.ty;
+            this.stage.classList.add('dragging');
+            this.stage.setPointerCapture(e.pointerId);
+          });
+
+          this.stage.addEventListener('pointermove', (e) => {
+            if (!this.dragging) return;
+            const dx = e.clientX - this.startX;
+            const dy = e.clientY - this.startY;
+            if (Math.abs(dx) > DRAG_CLICK_THRESHOLD || Math.abs(dy) > DRAG_CLICK_THRESHOLD) {
+              this.dragMoved = true;
+            }
+            this.tx = this.originTx + dx;
+            this.ty = this.originTy + dy;
+            this.apply();
+          });
+
+          const endDrag = (e) => {
+            if (!this.dragging) return;
+            const moved = this.dragMoved;
+            this.dragging = false;
+            this.stage.classList.remove('dragging');
+            if (this.stage.hasPointerCapture(e.pointerId)) {
+              this.stage.releasePointerCapture(e.pointerId);
+            }
+            if (!moved && e.type === 'pointerup' && typeof this.onBackdropClick === 'function') {
+              const imgRect = this.img.getBoundingClientRect();
+              const insideImg =
+                e.clientX >= imgRect.left &&
+                e.clientX <= imgRect.right &&
+                e.clientY >= imgRect.top &&
+                e.clientY <= imgRect.bottom;
+              if (!insideImg) {
+                this.onBackdropClick();
+              }
+            }
+          };
+          this.stage.addEventListener('pointerup', endDrag);
+          this.stage.addEventListener('pointercancel', endDrag);
+
+          this.stage.addEventListener('dblclick', (e) => {
+            const rect = this.stage.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const fitScale = this.getFitScale();
+            const targetScale = fitScale < 0.95 ? 1 : 1.5;
+            if (Math.abs(this.scale - fitScale) < 0.05) {
+              this.setScaleAt(targetScale, mx, my);
+            } else {
+              this.fit();
+            }
+          });
+        }
+      }
+
+      const data = parseReportData();
+      const images = Array.isArray(data.images) ? data.images : [];
+      const issues = Array.isArray(data.issues) ? data.issues : [];
+      const passed = Array.isArray(data.passed) ? data.passed : [];
+
+      // 1. 顶部总结与检查概览
+      const statusInfo = STATUS_MAP[data.status] || (issues.length ? STATUS_MAP.warn : STATUS_MAP.pending);
+      const badgeEl = document.getElementById('status-badge');
+      badgeEl.textContent = statusInfo.label;
+      badgeEl.className = `badge ${statusInfo.cls}`;
+      document.getElementById('summary-text').textContent = data.summary || 'Web E2E 端测报告';
+
+      if (passed.length) {
+        const el = document.getElementById('stat-passed');
+        el.textContent = `通过 ${passed.length} 项`;
+        el.hidden = false;
+      }
+      if (issues.length) {
+        const el = document.getElementById('stat-issues');
+        el.textContent = `发现问题 ${issues.length} 项`;
+        el.hidden = false;
+      }
+      if (images.length) {
+        const el = document.getElementById('stat-images');
+        el.textContent = `截图 ${images.length} 张`;
+        el.hidden = false;
+      }
+      if (data.generatedAt) {
+        const timeEl = document.getElementById('time-text');
+        timeEl.textContent = data.generatedAt;
+        timeEl.hidden = false;
+      }
+
+      let hasMeta = false;
+      if (data.branch) {
+        const branchText = Array.isArray(data.branch)
+          ? data.branch.filter(Boolean).join(' · ')
+          : String(data.branch).trim();
+        if (branchText) {
+          const branchEl = document.getElementById('branch-pill');
+          branchEl.textContent = `分支：${branchText}`;
+          branchEl.hidden = false;
+          hasMeta = true;
+        }
+      }
+      if (data.env) {
+        const envEl = document.getElementById('env-pill');
+        envEl.textContent = data.env;
+        envEl.hidden = false;
+        hasMeta = true;
+      }
+      if (hasMeta) {
+        document.getElementById('meta-row').hidden = false;
+      }
+
+      // 问题清单（排在通过项之前）
+      if (issues.length) {
+        document.getElementById('issues-block').hidden = false;
+        document.getElementById('issues-count').textContent = String(issues.length);
+        const list = document.getElementById('issues-list');
+        issues.forEach((issue) => {
+          const li = document.createElement('li');
+          li.className = 'issue-item';
+          if (typeof issue === 'string') {
+            li.textContent = issue;
+          } else {
+            const title = document.createElement('div');
+            title.className = 'issue-title';
+            title.textContent = issue.title || '未命名问题';
+            li.appendChild(title);
+
+            const fields = [
+              ['路径', issue.path],
+              ['证据', issue.evidence],
+              ['实际', issue.actual],
+              ['预期', issue.expected]
+            ];
+            fields.forEach(([label, val]) => {
+              if (!val) return;
+              const row = document.createElement('div');
+              row.className = 'issue-row';
+              const keySpan = document.createElement('span');
+              keySpan.className = 'issue-key';
+              keySpan.textContent = `${label}:`;
+              const valSpan = document.createElement('span');
+              valSpan.textContent = String(val);
+              row.appendChild(keySpan);
+              row.appendChild(valSpan);
+              li.appendChild(row);
+            });
+          }
+          list.appendChild(li);
+        });
+      }
+
+      // 通过的检查项
+      if (passed.length) {
+        document.getElementById('passed-block').hidden = false;
+        document.getElementById('passed-count').textContent = String(passed.length);
+        const list = document.getElementById('passed-list');
+        passed.forEach((item) => {
+          const li = document.createElement('li');
+          li.className = 'passed-item';
+
+          const icon = document.createElement('span');
+          icon.className = 'check-icon';
+          icon.textContent = '✓';
+          icon.setAttribute('aria-hidden', 'true');
+
+          const content = document.createElement('div');
+          content.className = 'passed-content';
+          appendPassedContent(content, item);
+
+          li.appendChild(icon);
+          li.appendChild(content);
+          list.appendChild(li);
+        });
+      }
+
+      // 2. 按点排列的验收节点明细 + 全屏 Lightbox
+      const lightboxEl = document.getElementById('lightbox');
+      const lbTitleEl = document.getElementById('lb-title');
+      const lbCaptionEl = document.getElementById('lb-caption');
+      const lbImgEl = document.getElementById('lb-img');
+      const lbCopyBtn = document.getElementById('lb-copy-btn');
+      let currentIndex = 0;
+      let copyResetTimer = null;
+
+      function resetCopyButton() {
+        if (copyResetTimer) {
+          clearTimeout(copyResetTimer);
+          copyResetTimer = null;
+        }
+        lbCopyBtn.textContent = '复制图片';
+      }
+
+      function setCopyFeedback(text, durationMs) {
+        if (copyResetTimer) {
+          clearTimeout(copyResetTimer);
+        }
+        lbCopyBtn.textContent = text;
+        copyResetTimer = setTimeout(() => {
+          lbCopyBtn.textContent = '复制图片';
+          copyResetTimer = null;
+        }, durationMs);
+      }
+
+      function dataUriPngToBlob(src) {
+        const prefix = 'data:image/png;base64,';
+        if (typeof src !== 'string' || !src.startsWith(prefix)) return null;
+        const bin = atob(src.slice(prefix.length));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: 'image/png' });
+      }
+
+      function imageToPngBlob(imgEl) {
+        const directBlob = dataUriPngToBlob(imgEl.src);
+        if (directBlob) return Promise.resolve(directBlob);
+
+        return new Promise((resolve, reject) => {
+          if (!imgEl.naturalWidth || !imgEl.naturalHeight) {
+            reject(new Error('图片尚未加载完成'));
+            return;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = imgEl.naturalWidth;
+          canvas.height = imgEl.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('无法创建画布上下文'));
+            return;
+          }
+          ctx.drawImage(imgEl, 0, 0);
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('导出 PNG 失败'));
+          }, 'image/png');
+        });
+      }
+
+      async function copyCurrentImage() {
+        if (!images.length) return;
+        if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem !== 'function') {
+          setCopyFeedback('请右键图片复制', 2500);
+          return;
+        }
+        try {
+          const blob = await imageToPngBlob(lbImgEl);
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          setCopyFeedback('已复制 ✓', 1800);
+        } catch (err) {
+          setCopyFeedback('请右键图片复制', 2500);
+        }
+      }
+
+      function closeLightbox() {
+        resetCopyButton();
+        lightboxEl.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      const lbCanvas = new ImageCanvas(
+        document.getElementById('lb-stage'),
+        lbImgEl,
+        document.getElementById('lb-zoom-readout'),
+        closeLightbox
+      );
+
+      function updateLightboxButtons() {
+        document.getElementById('lb-prev-btn').disabled = currentIndex <= 0;
+        document.getElementById('lb-next-btn').disabled = currentIndex >= images.length - 1;
+      }
+
+      function showLightboxAt(index) {
+        if (!images.length) return;
+        resetCopyButton();
+        currentIndex = Math.max(0, Math.min(images.length - 1, index));
+        const item = images[currentIndex];
+        const title = item.title || item.filename || `验收节点 ${currentIndex + 1}`;
+
+        lbTitleEl.textContent = `${currentIndex + 1}/${images.length} · ${title}`;
+        if (item.note) {
+          lbCaptionEl.textContent = item.note;
+          lbCaptionEl.hidden = false;
+        } else {
+          lbCaptionEl.textContent = '';
+          lbCaptionEl.hidden = true;
+        }
+
+        updateLightboxButtons();
+        if (!lightboxEl.classList.contains('open')) {
+          lightboxEl.classList.add('open');
+          document.body.style.overflow = 'hidden';
+        }
+        lbCanvas.setSource(item.src, title);
+      }
+
+      document.getElementById('points-count').textContent = String(images.length);
+      if (images.length) {
+        document.getElementById('points-hint').hidden = false;
+        const pointListEl = document.getElementById('point-list');
+        pointListEl.hidden = false;
+
+        images.forEach((item, idx) => {
+          const card = document.createElement('article');
+          card.className = 'point-card';
+
+          const body = document.createElement('div');
+          body.className = 'point-body';
+
+          const head = document.createElement('div');
+          head.className = 'point-head';
+
+          const indexBadge = document.createElement('span');
+          indexBadge.className = 'point-index';
+          indexBadge.textContent = String(idx + 1).padStart(2, '0');
+
+          const displayTitle = stripLeadingIndex(item.title || item.filename, idx);
+          const titleEl = document.createElement('h3');
+          titleEl.className = 'point-title';
+          titleEl.textContent = displayTitle;
+
+          head.appendChild(indexBadge);
+          head.appendChild(titleEl);
+          body.appendChild(head);
+
+          if (item.note) {
+            const noteEl = document.createElement('p');
+            noteEl.className = 'point-note';
+            noteEl.textContent = item.note;
+            body.appendChild(noteEl);
+          }
+
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'point-thumb-btn';
+          thumbBtn.setAttribute('aria-label', `放大查看：${displayTitle}`);
+          thumbBtn.addEventListener('click', () => showLightboxAt(idx));
+
+          const imgEl = document.createElement('img');
+          imgEl.src = item.src;
+          imgEl.alt = displayTitle;
+          imgEl.loading = 'lazy';
+          imgEl.draggable = false;
+
+          const zoomChip = document.createElement('span');
+          zoomChip.className = 'thumb-zoom-chip';
+          zoomChip.textContent = '放大查看';
+
+          thumbBtn.appendChild(imgEl);
+          thumbBtn.appendChild(zoomChip);
+
+          card.appendChild(body);
+          card.appendChild(thumbBtn);
+          if (item.filename) {
+            const captionEl = document.createElement('div');
+            captionEl.className = 'point-caption';
+            captionEl.textContent = item.filename;
+            card.appendChild(captionEl);
+          }
+          pointListEl.appendChild(card);
+        });
+      } else {
+        document.getElementById('empty-state').hidden = false;
+      }
+
+      document.getElementById('lb-close-btn').addEventListener('click', closeLightbox);
+      document.getElementById('lb-prev-btn').addEventListener('click', () => showLightboxAt(currentIndex - 1));
+      document.getElementById('lb-next-btn').addEventListener('click', () => showLightboxAt(currentIndex + 1));
+      document.getElementById('lb-zoom-in-btn').addEventListener('click', () => lbCanvas.zoomBy(BUTTON_ZOOM_FACTOR));
+      document.getElementById('lb-zoom-out-btn').addEventListener('click', () => lbCanvas.zoomBy(1 / BUTTON_ZOOM_FACTOR));
+      document.getElementById('lb-zoom-fit-btn').addEventListener('click', () => lbCanvas.fit());
+      document.getElementById('lb-zoom-one-btn').addEventListener('click', () => lbCanvas.setOneToOne());
+      lbCopyBtn.addEventListener('click', copyCurrentImage);
+
+      document.addEventListener('keydown', (e) => {
+        if (!images.length || !lightboxEl.classList.contains('open')) return;
+        if (e.key === 'Escape') {
+          closeLightbox();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          showLightboxAt(currentIndex - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          showLightboxAt(currentIndex + 1);
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c') {
+          const sel = window.getSelection();
+          if (sel && sel.toString()) return;
+          e.preventDefault();
+          copyCurrentImage();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (images.length && lightboxEl.classList.contains('open')) {
+          lbCanvas.fit();
+        }
+      });
+
+      // 3. 环境清理说明
+      if (data.cleanup) {
+        document.getElementById('cleanup-bar').hidden = false;
+        document.getElementById('cleanup-text').textContent = `环境清理：${data.cleanup}`;
+      }
+    })();
+  </script>
+</body>
+</html>

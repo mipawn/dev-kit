@@ -1,0 +1,27 @@
+# 只维护通用规则、能力、工具和说明
+/*
+!/.gitignore
+!/README.md
+!/devkit.mjs
+!/manifest.json
+!/package.json
+!/rules/
+!/skills/
+!/scripts/
+!/tests/
+**/.DS_Store
+**/.env*
+**/*.local.*
+**/__pycache__/
+**/node_modules/
+**/workspace/
+**/backups/
+**/evidence/
+**/archive/
+**/tasks/
+**/knowledge/
+**/*.log
+**/*.pem
+**/*.key
+**/*.sqlite*
+**/*.db

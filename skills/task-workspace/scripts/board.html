@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>开发工作台 · Dev Kit</title>
+<style>
+:root{color-scheme:light;--paper:#f5f6f9;--ink:#162946;--faint:#566780;--border:#d9dfe8;--panel:#fff;--accent:#254bbb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#131925;--ink:#ebf0fa;--faint:#afbdd5;--border:#35405a;--panel:#1b2436;--accent:#a7bfff}}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft Yahei",sans-serif;margin:0}
+main{max-width:1180px;margin:auto;padding:50px 5% 64px}
+header,nav,footer,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+.brand{font:700 13px ui-monospace,monospace;letter-spacing:2px;color:var(--accent)}
+.brand:before{display:inline-block;content:"";background:currentColor;box-shadow:5px -4px currentColor,10px -8px currentColor;width:3px;height:9px;transform:skewX(-15deg);margin-right:22px}
+h1{letter-spacing:-1px;font-size:32px;line-height:1.2;margin:12px 0 20px}
+small,footer,time,code{font-size:13px;color:var(--faint)}
+button,input{font:inherit;color:inherit;border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:7px 13px;max-width:100%}
+button,summary{cursor:pointer}button:hover,summary:hover{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+nav{gap:6px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+nav button{background:none;border:none;font-size:14px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+h2{display:flex;align-items:center;gap:10px;font-size:16px;margin:28px 0 10px}
+h2:before{content:"";width:9px;height:9px;border-radius:3px;background:var(--mark);transform:rotate(45deg)}
+details{background:var(--panel);border:1px solid var(--border);border-radius:12px;margin:8px 0}
+summary{list-style:none;display:grid;grid-template-columns:1fr 1.2fr 125px 15px;gap:18px;align-items:center;padding:18px;overflow-wrap:anywhere}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";color:var(--faint)}
+details[open] summary:after{content:"－"}
+summary small{display:block;margin-top:4px}
+time{font-variant-numeric:tabular-nums;text-align:right}
+pre{margin:0;padding:20px;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--border);font:14px/1.8 ui-monospace,monospace}
+details .tools{padding:0 20px 18px;overflow-wrap:anywhere;font-size:13px}
+footer{padding:20px 0;margin-top:28px;border-top:1px solid var(--border)}
+.empty{margin:8vh auto;max-width:540px;text-align:center}
+.empty svg{width:125px;color:var(--accent)}
+.empty p{color:var(--faint)}
+code{overflow-wrap:anywhere}
+@media(max-width:720px){main{padding-top:26px}summary{grid-template-columns:1fr auto;gap:8px}summary span{grid-column:1/-1}time{text-align:left}input{flex:1;min-width:120px}.tools{width:100%}}
+</style>
+<main>
+<header>
+<div><div class="brand">DEV KIT</div><h1>开发工作台</h1></div>
+<div class="tools"><input id="search" type="search" placeholder="搜索任务、仓库或关键词" aria-label="搜索任务"><button id="reload">重新加载</button></div>
+</header>
+<nav id="nav" aria-label="按状态筛选"></nav>
+<div id="content" aria-live="polite"></div>
+<footer><span id="stamp"></span><span>本机快照 · 任务状态由人或 AI 记录</span></footer>
+</main>
+<script id="data" type="application/json">__BOARD_DATA__</script>
+<script>
+const {labels,tasks,generated}=JSON.parse(document.getElementById('data').textContent);
+const marks={decision:'#e59623',blocked:'#cd4952',acceptance:'#12986e',review:'#9276d5',working:'#507bda',done:'#92a1b5'};
+const content=document.getElementById('content'), nav=document.getElementById('nav'), search=document.getElementById('search');
+const fmt=t=>new Date(t).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+let filter='all';
+function add(parent,tag,value){
+  const node=document.createElement(tag);
+  if(value!=null)node.textContent=value;
+  parent.append(node);
+  return node;
+}
+function taskRow(t){
+  const row=add(content,'details'), summary=add(row,'summary');
+  const head=add(summary,'div');
+  add(head,'strong',t.title);
+  add(head,'small',[t.repos,t.legacy?'旧记录':''].filter(Boolean).join(' · ')||t.id);
+  add(summary,'span',t.next||'待更新断点');
+  add(summary,'time',fmt(t.updated));
+  add(row,'pre',t.raw);
+  const tools=add(row,'div'); tools.className='tools';
+  add(tools,'code',t.id);
+  add(tools,'button','复制接续指令').onclick=async function(){
+    const prompt='继续任务 '+t.id+'，先核对断点与实际代码，再推进。';
+    try{await navigator.clipboard.writeText(prompt);this.textContent='已复制'}
+    catch{this.replaceWith(document.createTextNode(prompt))}
+  };
+}
+function render(){
+  content.replaceChildren();
+  const query=search.value.trim().toLowerCase();
+  for(const button of nav.children)button.setAttribute('aria-pressed',String(button.value===filter));
+  for(const [state,label] of Object.entries(labels)){
+    if(filter!=='all'&&filter!==state)continue;
+    const rows=tasks.filter(t=>t.status===state&&[t.id,t.title,t.repos,t.next,t.raw].join('\n').toLowerCase().includes(query));
+    if(!rows.length)continue;
+    const h=add(content,'h2',label); h.style.setProperty('--mark',marks[state]);
+    add(h,'small',rows.length+' 项');rows.forEach(taskRow);
+  }
+  if(!content.children.length){
+    const box=add(content,'section');box.className='empty';
+    box.innerHTML='<svg viewBox="0 0 134 74" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 52H40C64 52 56 17 80 17H128M40 52H115" opacity=".5"/><circle cx="40" cy="52" r="6" fill="currentColor"/><circle cx="91" cy="17" r="6"/><path d="M109 51l5 5 11-13" stroke-width="3"/></svg>';
+    add(box,'h3',tasks.length?'没有匹配的任务':'还没有需要跟踪的任务');
+    add(box,'p',tasks.length?'换个关键词，或选择全部状态。':'对 AI 说「帮我跟踪这个需求」，就可以在这里查看决策、验收与下一步。');
+  }
+}
+for(const [key,label] of Object.entries({all:'全部',...labels})){
+  const count=tasks.filter(t=>key==='all'||t.status===key).length;
+  const b=add(nav,'button',label+'  '+count);
+  b.value=key; b.onclick=()=>{filter=key;render()};
+}
+document.getElementById('stamp').textContent='生成于 '+fmt(generated)+' · 修改记录后请让 AI 更新看板';
+document.getElementById('reload').onclick=()=>location.reload();
+search.oninput=render;render();
+</script>
+</html>
