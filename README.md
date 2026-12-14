@@ -48,7 +48,7 @@ npx -y https://github.com/mipawn/dev-kit/archive/COMMIT_SHA.tar.gz install --app
 | 只验页面、只验后端、跑跨端流程 | [business-verification](skills/business-verification/SKILL.md) 按业务终点取证 |
 | 打开页面、查请求、分析慢在哪里 | [browser-operations](skills/browser-operations/SKILL.md) 选择合适的工具，返回直接观察 |
 | 查接口定义、查库、看缓存是否过期 | [api-contracts](skills/api-contracts/SKILL.md)、[database-query](skills/database-query/SKILL.md)、[redis-inspection](skills/redis-inspection/SKILL.md) |
-| 指定桌面操作、拟写提交信息 | [desktop-operations](skills/desktop-operations/SKILL.md)、[commit-message](skills/commit-message/SKILL.md) 遵守授权边界 |
+| 拟写提交信息 | [commit-message](skills/commit-message/SKILL.md) 遵守授权边界 |
 | 单独看任务、断点或项目知识 | [task-workspace](skills/task-workspace/SKILL.md) 读取本机记录 |
 
 ## 推荐工具与安装入口
@@ -62,7 +62,6 @@ Dev Kit 自带工作流、工程规范和操作边界。外部工具由使用者
 | 日常页面操作与多角色回归 | 首选 [Playwright CLI](https://github.com/microsoft/playwright-cli) | 会话可隔离，快照定位和常规请求检查可在同一工具完成。确认浏览器可用，再查 `playwright-cli --help` |
 | 性能瓶颈、复杂请求时序 | [Chrome DevTools CLI](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/cli.md) | 只在需要性能轨迹或深度网络证据时用，先查 `chrome-devtools --help`，无需重复跑全流程 |
 | 明确指定使用已有 Ego 会话 | [Ego Browser](https://lite.ego.app/document/zh/docs/ego-browser) | 仅点名启用，运行 `ego-browser skill` 获取当前版本说明，保护已登录会话 |
-| 明确指定操作桌面应用 | [Cua Driver](https://cua.ai/docs/cua-driver/quickstart) | 仅点名并授权后使用，先核对 `cua-driver --help` 和系统权限 |
 | Redis 命令 | Dev Kit 自带 CLI + [DBX 原生后端](https://dbxio.com/cn/docs/mcp) | 复用本机连接、认证和执行权限，按 [Redis 规则](skills/redis-inspection/SKILL.md) 使用 |
 | 项目研发与报告 | [fnm](https://github.com/Schniz/fnm)、[pnpm](https://pnpm.io/installation)、项目指定 JDK 和 [Gradle Wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html) | 以项目实际版本为准。可选 HTML 端测报告才用 [Python 3](https://www.python.org/downloads/)。禁用 Git 时给 inspect.mjs 加 --no-git |
 

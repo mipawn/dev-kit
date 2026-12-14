@@ -13,7 +13,7 @@
 
 ## 能力与授权
 
-- 端测用 `business-verification`，单独操作页面用 `browser-operations`。默认 playwright-cli，性能或深度网络诊断才用 chrome-devtools。仅我点名时用 ego-browser 或桌面 cua-driver。
+- 端测用 `business-verification`，单独操作页面用 `browser-operations`。默认 playwright-cli，性能或深度网络诊断才用 chrome-devtools。仅我点名时用 ego-browser。
 - SQL 用 `database-query` 和 DBX，确认连接、库表和只读范围，不绕用 mysql。Redis 用 `redis-inspection`。不索取、读取、打印或落盘明文凭据。删除、硬重置、强推、改生产配置等危险操作先确认。
 - 按本机系统选命令，Node 优先 fnm、pnpm，Java 优先仓库 Gradle Wrapper。公司只接收通用工具，项目资料、配置和验证记录留本机。仅明确要求时建分支、提交、推送。提交用 `commit-message`，禁用 Co-Authored-By 和 AI 或工具署名。
 - 仅对获准发布的业务仓库，「发布到 dev / qa」授权完整流程。有未提交改动先按规范提交，推送当前分支，切目标分支拉取最新，合并原分支并推送，切回原分支。冲突时暂停提示。

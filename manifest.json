@@ -29,7 +29,6 @@
     "页面操作": "playwright-cli",
     "性能与深度网络": "chrome-devtools",
     "指定 Ego 浏览器": "ego-browser",
-    "指定桌面操作": "cua-driver",
     "接口文档与套件": "apifox",
     "HTTP 调用": "curl",
     "SQL 数据核对": "dbx",

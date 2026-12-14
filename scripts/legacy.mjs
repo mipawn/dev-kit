@@ -1,4 +1,4 @@
-// 1.x 入口迁移。仅收回本工具有指纹的旧文件、以及指向它们的兼容链接。
+// 退休入口迁移。仅收回本工具有指纹的旧文件、以及指向它们的兼容链接。
 import path from 'node:path';
 import fs from 'node:fs';
 import { existing, fingerprint, home, local, manifest, stat } from './layout.mjs';
@@ -11,6 +11,7 @@ const retired = {
   dbx: ['SKILL.md','references/commands.md','references/safety.md','references/workflows.md'],
   'apifox-cli': ['SKILL.md'],
   'cua-driver': ['SKILL.md'],
+  'desktop-operations': ['SKILL.md'],
   'chrome-devtools-cli': ['SKILL.md'],
   'playwright-cli': ['SKILL.md'],
   'ego-browser': ['SKILL.md'],

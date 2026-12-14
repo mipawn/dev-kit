@@ -59,6 +59,17 @@ function saveBundle(items,plan,apply) {
       materialize(dest,plan.get(item.name));
       if (fingerprint(existing(dest))!==item.after) throw Error('写入核对失败 '+dest);
     }
+    if (apply) {
+      const skillsRoot = local('.agents/skills');
+      for (const item of items) {
+        if (item.after!==null || !item.name.startsWith('.agents/skills/')) continue;
+        let dir = path.dirname(local(item.name));
+        while (dir !== skillsRoot && dir.startsWith(skillsRoot + path.sep)) {
+          try { fs.rmdirSync(dir); } catch { break; }
+          dir = path.dirname(dir);
+        }
+      }
+    }
     fs.writeFileSync(path.join(folder,'complete'),id,{flag:'wx'});
   } catch(error) {
     for (const {dest,original,index} of moved.reverse()) {
@@ -133,11 +144,12 @@ export function manage(cmd,id,opts) {
   const copy=opts.copy || old.copy || process.platform==='win32';
   const plan=targets(clients,copy);
   const previous={...old.hashes,[stateFile]:fingerprint(existing(local(stateFile)))};
-  const upgrading = old.version?.startsWith('1.');
+  const legacy = legacyPaths();
+  const upgrading = old.version?.startsWith('1.') || legacy.some(rel => Object.hasOwn(old.hashes || {}, rel));
   if (upgrading) migrate(plan,previous,clients);
   const hashes={...old.hashes};
   if (upgrading) {
-    for (const rel of legacyPaths()) delete hashes[rel];
+    for (const rel of legacy) delete hashes[rel];
   }
   for (const [name,entry] of plan) {
     if (entry===null) delete hashes[name];
