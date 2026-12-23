@@ -5,6 +5,7 @@ import { existing, fingerprint, home, local, manifest, stat } from './layout.mjs
 
 const retired = {
   'dev-workflow': [''],
+  'database-query': ['SKILL.md'],
   'backend-e2e': ['SKILL.md'],
   'web-e2e': ['SKILL.md','references/playwright-cli.md','references/report.md',
     'scripts/build-report.py','templates/report-template.html'],
@@ -36,6 +37,18 @@ function unchanged(name, previous) {
   return current===null || current===previous[name];
 }
 
+// 保留共享文件，避免未接管的客户端链接在升级后悬空。
+function hasCustomLink(base, aliases, previous, clients) {
+  return aliases.some(alias => {
+    const dest = local(alias);
+    if (!stat(dest)?.isSymbolicLink()) return false;
+    const target = fs.readlinkSync(dest);
+    if (path.resolve(path.dirname(dest),target)!==local(base)) return false;
+    const selected = clients.some(key => alias.startsWith(manifest.clients[key].dir+'/'));
+    return !selected || previous[alias]!=='link:'+target;
+  });
+}
+
 // 旧版曾和 DBX 共用文件名。仍与厂商清单相符的文件留给厂商维护。
 function vendorFiles(base) {
   const marker=local(base+'/.dbx-managed.json');
@@ -60,6 +73,10 @@ export function migrate(plan, previous, clients) {
     if (!previous[originals[0]]) continue;
     if (stat(local(base))?.isSymbolicLink() || originals.some(file=>!unchanged(file,previous))) {
       console.log('保留已被本机或厂商修改的旧入口 '+base);
+      continue;
+    }
+    if (name==='database-query' && hasCustomLink(base,aliases,previous,clients)) {
+      console.log('保留自定义链接及其共享入口 '+base);
       continue;
     }
     const vendor = name==='dbx' ? vendorFiles(base) : {};

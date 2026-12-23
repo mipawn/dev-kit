@@ -1,6 +1,6 @@
 {
   "name": "dev-kit",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "private": true,
   "description": "个人 AI 研发工具、全局指令和多客户端技能安装器",
   "type": "module",
@@ -28,7 +28,6 @@
     "skills/business-verification/templates/report-template.html",
     "skills/code-review/SKILL.md",
     "skills/commit-message/SKILL.md",
-    "skills/database-query/SKILL.md",
     "skills/feature-delivery/SKILL.md",
     "skills/issue-diagnosis/SKILL.md",
     "skills/java-code-conventions/SKILL.md",

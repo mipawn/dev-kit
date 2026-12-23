@@ -47,9 +47,11 @@ npx -y https://github.com/mipawn/dev-kit/archive/COMMIT_SHA.tar.gz install --app
 | 改组件或接口、帮我审代码 | [React](skills/react-code-conventions/SKILL.md)、[Java](skills/java-code-conventions/SKILL.md)、[独立审查](skills/code-review/SKILL.md) 按可维护性评估 |
 | 只验页面、只验后端、跑跨端流程 | [business-verification](skills/business-verification/SKILL.md) 按业务终点取证 |
 | 打开页面、查请求、分析慢在哪里 | [browser-operations](skills/browser-operations/SKILL.md) 选择合适的工具，返回直接观察 |
-| 查接口定义、查库、看缓存是否过期 | [api-contracts](skills/api-contracts/SKILL.md)、[database-query](skills/database-query/SKILL.md)、[redis-inspection](skills/redis-inspection/SKILL.md) |
+| 查接口定义、查库、看缓存是否过期 | [api-contracts](skills/api-contracts/SKILL.md)、[DBX](#dbx-的使用建议)、[redis-inspection](skills/redis-inspection/SKILL.md) |
 | 拟写提交信息 | [commit-message](skills/commit-message/SKILL.md) 遵守授权边界 |
 | 单独看任务、断点或项目知识 | [task-workspace](skills/task-workspace/SKILL.md) 读取本机记录 |
+
+主 Agent 直接处理简单任务。需要隔离上下文或并行推进时，按独立问题分工，先确定共享契约和修改范围。独立审查由未参与实现的只读审查者完成，主 Agent 核实结论并交付。具体触发条件见[全局协作](rules/AGENTS.md)。
 
 ## 推荐工具与安装入口
 
@@ -65,11 +67,17 @@ Dev Kit 自带工作流、工程规范和操作边界。外部工具由使用者
 | Redis 命令 | Dev Kit 自带 CLI + [DBX 原生后端](https://dbxio.com/cn/docs/mcp) | 复用本机连接、认证和执行权限，按 [Redis 规则](skills/redis-inspection/SKILL.md) 使用 |
 | 项目研发与报告 | [fnm](https://github.com/Schniz/fnm)、[pnpm](https://pnpm.io/installation)、项目指定 JDK 和 [Gradle Wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html) | 以项目实际版本为准。可选 HTML 端测报告才用 [Python 3](https://www.python.org/downloads/)。禁用 Git 时给 inspect.mjs 加 --no-git |
 
+### 工具自带的 Skill
+
+Dev Kit 维护工具选择、权限和验收标准。厂商维护同版本操作手册，按需接入本机共享目录，避免把手册复制进本仓库。没有手册时先查已安装 CLI 的帮助。
+
+例如 Playwright CLI 已安装但缺少 Skill 时，先用 `playwright-cli install --help` 确认参数和目标目录，确认没有同名自定义入口后，可用 `playwright-cli install --skills=agents --global` 安装官方手册。CLI 升级后核对手册版本。浏览器扩展和已登录会话另行授权。Ego 仅在用户点名时使用。
+
 ### DBX 的使用建议
 
 - **安装**　从 [DBX 官方安装说明](https://dbxio.com/cn/docs/cli) 选择适合本机的独立程序、Homebrew 或 npm 方式。例如有 npm 且获准安装时，用 `npm install -g @dbx-app/cli`。在 DBX 内由本人配置连接和权限，Dev Kit 不保存连接参数。
-- **核对**　先确认连接别名、目标库表与环境，多个候选时再问。查结构后只选必要列，按业务标识缩小范围。探索性查询默认最多 50 行、超时 10 秒，报告仅给脱敏差异。写入、DDL、生产操作分别遵守 [数据库规则](skills/database-query/SKILL.md) 及 DBX 权限。
-- **厂商手册**　需要官方 Skill 时先用 `dbx agent status`，本人决定安装或更新后用 `dbx agent setup`。遇到本地冲突先查明归属，不强制覆盖。官方 Skill 与本仓库的 database-query 分开维护。
+- **核对**　按[全局授权规则](rules/AGENTS.md)和 DBX 权限操作。连接有多个候选时再问，列不明先查结构。探索性查询默认最多 50 行、超时 10 秒，只报告脱敏差异。
+- **厂商手册**　需要官方 Skill 时先用 `dbx agent status`，本人决定安装或更新后用 `dbx agent setup`。遇到本地冲突先查明归属，不强制覆盖。
 
 ### Redis 命令
 
@@ -92,7 +100,7 @@ node ~/.agents/skills/redis-inspection/scripts/redis.mjs --connection demo --db 
 
 [manifest.json](manifest.json) 列出本机可选命令与四端入口。doctor 核对安装版本、文件、PATH 及 DBX 固定安装位置，退出码 0 表示已对齐，2 表示存在待应用差异，1 表示异常。找到命令不代表已登录、能连接数据库或有目标权限。Dev Kit 的 doctor 不联网、不运行厂商命令；通过 npx 获取工具时可能需要下载。
 
-选择理由、适用场景、授权边界和验收证据由 Dev Kit 维护。安装包、具体参数与官方 Skill 由厂商维护。升级后先查本机帮助和同版本文档，实际行为变了才调整相应策略；不自动安装、升级或复制整份手册。
+升级至 2.3 时，安装器会将仍匹配安装记录的旧 database-query 入口和关联链接移入本机备份。保留已自行修改的入口和厂商维护的 dbx。
 
 ## 四端入口
 
