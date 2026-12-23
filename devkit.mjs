@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { manage } from './scripts/install.mjs';
 
 const help = `Dev Kit  ·  本机开发能力与任务管理
-  node devkit.mjs doctor                 检查配置和可选工具（不联网）
+  node devkit.mjs doctor                 检查配置、工具与官方 Skill（不联网）
   node devkit.mjs install                预览首次安装
   node devkit.mjs update                 预览更新及旧入口迁移
   node devkit.mjs backup                 备份受管文件与入口
@@ -13,7 +13,7 @@ const help = `Dev Kit  ·  本机开发能力与任务管理
   --apply            执行安装、更新或恢复，并自动备份
   --adopt            接管预览中标出的冲突，事先核对
   --clients a,b      指定 codex,claude,antigravity,dsh，默认按已有目录识别
-  --copy             客户端用文件副本，Windows 默认开启`;
+  --copy             自有技能用副本，官方入口仅检查，Windows 默认开启`;
 
 async function main() {
   if (process.argv[2]==='redis') {

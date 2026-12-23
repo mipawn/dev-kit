@@ -10,7 +10,7 @@
 npx -y github:mipawn/dev-kit install --apply
 ```
 
-每次运行都跟随 [GitHub 默认分支](https://github.com/mipawn/dev-kit)。公开仓库无需个人 GitHub 密钥或令牌。安装器自动识别[已有客户端目录](#四端入口)，只写入有变化的文件和链接，写入前自动备份。看到“已与安装源一致”就无需再操作。更新后开新会话加载规则。
+每次运行都跟随 [GitHub 默认分支](https://github.com/mipawn/dev-kit)。公开仓库无需个人 GitHub 密钥或令牌。安装器自动识别[已有客户端目录](#四端入口)，按[官方 Skill 接入规则](#工具自带的-skill)补齐本机链接，只写入有变化的文件和链接，写入前自动备份。看到“已与安装源一致”就无需再操作。更新后开新会话加载规则。
 
 去掉 `--apply` 可先预览。用以下命令检查安装结果和可选工具。
 
@@ -69,9 +69,19 @@ Dev Kit 自带工作流、工程规范和操作边界。外部工具由使用者
 
 ### 工具自带的 Skill
 
-Dev Kit 维护工具选择、权限和验收标准。厂商维护同版本操作手册，按需接入本机共享目录，避免把手册复制进本仓库。没有手册时先查已安装 CLI 的帮助。
+Dev Kit 管理工具选择、授权和验收标准，厂商管理工具及手册。新电脑可先安装所需工具，再运行 Dev Kit。以后更换工具版本、安装目录或客户端时，先用 `doctor` 检查，核对预览后用 `install --apply` 补齐链接。缺少可选工具不会阻塞其他能力，也不会触发下载或升级。
 
-例如 Playwright CLI 已安装但缺少 Skill 时，先用 `playwright-cli install --help` 确认参数和目标目录，确认没有同名自定义入口后，可用 `playwright-cli install --skills=agents --global` 安装官方手册。CLI 升级后核对手册版本。浏览器扩展和已登录会话另行授权。Ego 仅在用户点名时使用。
+| 工具 | Dev Kit 会做什么 | 什么时候需要手动处理 |
+|---|---|---|
+| Playwright CLI | 在可识别的 npm / pnpm 全局安装中对照随包 `SKILL.md` 和共享入口 | 缺失或不一致时，确认没有自定义改动，用 `playwright-cli install --help` 核对参数，再用 `playwright-cli install --skills=agents --global` 刷新 |
+| Chrome DevTools CLI | 在全局安装中定位随包手册，必要时补共享软链 | 多个候选或自定义安装路径需要人工核对 |
+| Ego | 可用时链接到官方稳定目录，随其切换版本 | 原有入口失效时用厂商安装器修复。依然只在点名时使用 |
+| DBX | 对照厂商清单中入口文件的指纹 | 缺失或不匹配时按下节核对 |
+| Apifox | 识别共享目录中同名手册，版本显示未核实 | 通过原渠道维护手册 |
+
+- 共享入口在 `~/.agents/skills`。链接模式下为已选中的 Claude 和 Antigravity 补缺，Codex 和 DSH 读取共享目录。Windows 默认或显式 `--copy` 仅复制自有技能，官方手册仅检查，由厂商提供客户端入口。
+- 只更新 Dev Kit 创建且目标未被改动的官方链接。其他同名目录或软链原样保留，异常时提示核对。链接记录单独存入本机安装记录，备份只涉及受管入口。工具升级不会自动执行 Dev Kit。
+- 检测基于本地路径、手册名称和可用的入口文件摘要。匹配仅指 `SKILL.md` 内容一致，不证明全部附件、工具运行状态或线上版本。无法确定版本时看本机帮助。浏览器扩展和已登录会话另行授权。
 
 ### DBX 的使用建议
 
@@ -81,7 +91,7 @@ Dev Kit 维护工具选择、权限和验收标准。厂商维护同版本操作
 
 ### Redis 命令
 
-本仓库提供 `dev-kit redis` 命令行入口。[DBX CLI](https://dbxio.com/cn/docs/cli) 的 dbx query 不执行 Redis 命令，因此本机脚本按需启动官方 dbx-mcp，用 [DBX Redis 工具](https://dbxio.com/cn/docs/mcp) 执行。无需安装 redis-cli、给 Agent 注册 MCP 服务或列举工具。doctor 只检查本机程序路径。
+本仓库提供 `dev-kit redis` 命令行入口。[DBX CLI](https://dbxio.com/cn/docs/cli) 的 dbx query 不执行 Redis 命令，因此本机脚本按需启动官方 dbx-mcp，用 [DBX Redis 工具](https://dbxio.com/cn/docs/mcp) 执行。无需安装 redis-cli、给 Agent 注册 MCP 服务或列举工具。doctor 对 Redis 只检查本机程序路径。
 
 ```sh
 # 使用虚构示例。实际操作前核对连接别名、环境、库号和授权。
@@ -98,9 +108,9 @@ node ~/.agents/skills/redis-inspection/scripts/redis.mjs --connection demo --db 
 
 ### 新设备与升级
 
-[manifest.json](manifest.json) 列出本机可选命令与四端入口。doctor 核对安装版本、文件、PATH 及 DBX 固定安装位置，退出码 0 表示已对齐，2 表示存在待应用差异，1 表示异常。找到命令不代表已登录、能连接数据库或有目标权限。Dev Kit 的 doctor 不联网、不运行厂商命令；通过 npx 获取工具时可能需要下载。
+[manifest.json](manifest.json) 列出本机可选命令与四端入口。doctor 核对安装版本、文件、PATH 及 DBX 固定安装位置，退出码 0 表示无待写入的受管变更（仍需查看可选工具提示），2 表示存在待应用差异，1 表示异常。找到命令不代表已登录、能连接数据库或有目标权限。Dev Kit 的 doctor 不联网、不运行厂商命令；通过 npx 获取工具时可能需要下载。
 
-升级至 2.3 时，安装器会将仍匹配安装记录的旧 database-query 入口和关联链接移入本机备份。保留已自行修改的入口和厂商维护的 dbx。
+从 2.2 升级到 2.3 或更高版本时，安装器会将仍匹配安装记录的旧 database-query 入口和关联链接移入本机备份。保留已自行修改的入口和厂商维护的 dbx。
 
 ## 四端入口
 

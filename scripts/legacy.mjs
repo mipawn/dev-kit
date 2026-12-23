@@ -75,7 +75,7 @@ export function migrate(plan, previous, clients) {
       console.log('保留已被本机或厂商修改的旧入口 '+base);
       continue;
     }
-    if (name==='database-query' && hasCustomLink(base,aliases,previous,clients)) {
+    if ((name==='database-query' || manifest.officialSkills[name]) && hasCustomLink(base,aliases,previous,clients)) {
       console.log('保留自定义链接及其共享入口 '+base);
       continue;
     }

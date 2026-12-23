@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { findDbx } from '../skills/redis-inspection/scripts/dbx-stdio.mjs';
+import { connectOfficial, executable, officialPaths } from './official.mjs';
 import { legacyPaths, migrate } from './legacy.mjs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -19,11 +20,13 @@ function readState() {
 
 function changes(plan, previous) {
   const items=[];
+  const official=new Set(officialPaths());
   for (const [name,entry] of plan) {
     const before=fingerprint(existing(local(name)));
     const after=fingerprint(entry);
     if (before===after) continue;
     const managed=previous[name]===before;
+    if (official.has(name) && before!==null && !managed) throw Error('官方入口已变化，请重新预览 '+name);
     items.push({name,before,after,conflict:before!==null && !managed});
   }
   return items;
@@ -91,6 +94,8 @@ function restore(id,opts) {
   if (!complete && !record.applying) throw Error('不完整的手工快照');
   if (!complete) console.log('检测到中断，逐项核实原件并仅恢复已经改动的入口。');
   const allowed=new Set(targets(Object.keys(manifest.clients),false).keys());
+  const official=new Set(officialPaths());
+  for (const rel of official) allowed.add(rel);
   for (const retired of legacyPaths()) allowed.add(retired);
   allowed.add(stateFile);
   allowed.add('AGENTS.md');
@@ -98,6 +103,18 @@ function restore(id,opts) {
   for (const [i,item] of record.items.entries()) {
     if (!allowed.has(item.name)) throw Error('备份包含本版本未管理的路径 '+item.name);
     const original=local(prefix+i);
+    if (official.has(item.name)) {
+      const dest=local(item.name);
+      const info=stat(dest);
+      if (info) {
+        // 旧复制模式的迁移可能在移动此目录之前就中断。
+        if (!complete && item.before?.startsWith('dir:') && fingerprint(existing(dest))===item.before) continue;
+        if (!info.isSymbolicLink()) throw Error('保留已替换的官方入口 '+item.name);
+        const current='link:'+fs.readlinkSync(dest);
+        if (current===item.before) continue;
+        if (current!==item.after) throw Error('官方链接已变化，请手动核对 '+item.name);
+      }
+    }
     if (!complete && fingerprint(existing(local(item.name)))===item.before) continue;
     const entry=existing(original);
     if (fingerprint(entry)!==item.before) throw Error('备份内容不一致 '+item.name);
@@ -125,18 +142,6 @@ function applyPlan(plan,previous,opts) {
   saveBundle(items,plan,true);
 }
 
-function onPath(command) {
-  const suffixes=process.platform==='win32'?['.exe','.cmd','.bat']:[''];
-  return (process.env.PATH||'').split(path.delimiter).filter(Boolean).some(dir=>
-    suffixes.some(ext=>{
-      try {
-        const file=path.join(dir,command+ext);
-        fs.accessSync(file,fs.constants.X_OK);
-        return fs.statSync(file).isFile();
-      } catch { return false; }
-    }));
-}
-
 export function manage(cmd,id,opts) {
   if (cmd==='restore') return restore(id,opts);
   const old=readState();
@@ -155,17 +160,23 @@ export function manage(cmd,id,opts) {
     if (entry===null) delete hashes[name];
     else hashes[name]=fingerprint(entry);
   }
-  const state={format:1,version:manifest.version,clients,copy,hashes};
+  // 厂商链接与退休的同名旧版文件分别记账，避免下一次更新再次触发迁移。
+  const {links,messages}=connectOfficial(plan,clients,copy,old.officialLinks);
+  for (const [name,entry] of plan) {
+    if (entry?.official) previous[name]=old.officialLinks?.[name];
+  }
+  const state={format:1,version:manifest.version,clients,copy,hashes,officialLinks:links};
   plan.set(stateFile,{type:'file',bytes:Buffer.from(json(state))});
 
   if (cmd==='doctor') {
     console.log('Dev Kit '+manifest.version+' · 本机 '+(old.version||'尚未安装')+' · '+process.platform+' '+process.version);
     console.log('客户端目录 '+(clients.join(', ')||'未检测到')+' · '+(copy?'复制':'链接'));
-    console.log('通用技能 '+Object.keys(manifest.skills).length+' 项。仅检查命令路径，不连接服务。');
+    console.log('通用技能 '+Object.keys(manifest.skills).length+' 项。只读检查本机命令与手册，不连接服务。');
     for (const [purpose,command] of Object.entries(manifest.tools)) {
-      const found = command==='dbx-mcp' ? findDbx() : onPath(command);
+      const found = command==='dbx-mcp' ? findDbx() : executable(command);
       console.log((found?'已定位':'按需补装')+'  '+purpose+' · '+command);
     }
+    for (const message of messages) console.log('官方 Skill · '+message);
     if (stat(local('AGENTS.md'))) console.log('注意主目录存在 AGENTS.md，可能重复注入。');
     const items=changes(plan,previous);
     describe(items);
@@ -173,12 +184,22 @@ export function manage(cmd,id,opts) {
     return;
   }
   if (cmd==='backup') {
-    const items=[...plan.keys()].map(name=>{
+    const items=[];
+    for (const rel of officialPaths()) {
+      if (!old.officialLinks?.[rel]) continue;
+      const file=local(rel);
+      if (stat(file)?.isSymbolicLink() && 'link:'+fs.readlinkSync(file)===old.officialLinks[rel]) {
+        items.push({name:rel,before:old.officialLinks[rel],after:old.officialLinks[rel]});
+      }
+    }
+    for (const [name,entry] of plan) {
+      if (entry?.official || old.officialLinks?.[name]) continue;
       const before=fingerprint(existing(local(name)));
-      return {name,before,after:before};
-    });
+      items.push({name,before,after:before});
+    }
     return saveBundle(items,plan,false);
   }
+  for (const message of messages) console.log('官方 Skill · '+message);
   if (cmd==='update' && !old.version) throw Error('首次使用请运行 install');
   applyPlan(plan,previous,opts);
 }

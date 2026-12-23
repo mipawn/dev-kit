@@ -19,6 +19,33 @@
       "rules": "AGENTS.md"
     }
   },
+  "officialSkills": {
+    "playwright-cli": {
+      "command": "playwright-cli",
+      "package": "@playwright/cli",
+      "hint": "用 playwright-cli install --skills=agents --global 安装或刷新"
+    },
+    "chrome-devtools-cli": {
+      "command": "chrome-devtools",
+      "package": "chrome-devtools-mcp",
+      "link": true,
+      "hint": "核对 chrome-devtools-mcp 安装目录和随包 Skill"
+    },
+    "ego-browser": {
+      "command": "ego-browser",
+      "directory": ".local/share/ego/ego-skills",
+      "link": true,
+      "hint": "用 Ego 官方安装器修复入口，使用时仍须点名"
+    },
+    "dbx": {
+      "command": "dbx",
+      "hint": "用 dbx agent status 核对，确认后用 dbx agent setup"
+    },
+    "apifox-cli": {
+      "command": "apifox",
+      "hint": "通过 Apifox 官方渠道核对或更新 Skill"
+    }
+  },
   "tools": {
     "项目差异": "git",
     "代码搜索": "rg",
