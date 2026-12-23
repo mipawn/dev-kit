@@ -41,27 +41,42 @@
     "playwright-cli": {
       "command": "playwright-cli",
       "package": "@playwright/cli",
-      "hint": "用 playwright-cli install --skills=agents --global 安装或刷新"
+      "hint": "核对同名目录后安装或刷新手册\n    playwright-cli install --skills=agents --global",
+      "label": "Playwright CLI",
+      "purpose": "日常页面操作与验收",
+      "install": "npm install -g @playwright/cli@latest"
     },
     "chrome-devtools-cli": {
       "command": "chrome-devtools",
       "package": "chrome-devtools-mcp",
       "link": true,
-      "hint": "核对 chrome-devtools-mcp 安装目录和随包 Skill"
+      "hint": "用 npm root -g 定位 chrome-devtools-mcp/skills/chrome-devtools-cli，按指南核对入口",
+      "label": "Chrome DevTools",
+      "purpose": "性能与深度网络诊断",
+      "install": "npm install -g chrome-devtools-mcp@latest"
     },
     "ego-browser": {
       "command": "ego-browser",
       "directory": ".local/share/ego/ego-skills",
       "link": true,
-      "hint": "用 Ego 官方安装器修复入口，使用时仍须点名"
+      "hint": "用官方安装器修复入口，点名使用时运行 ego-browser skill",
+      "label": "Ego Browser",
+      "purpose": "仅在点名时使用",
+      "install": "从 https://lite.ego.app/ 安装并首次启动 ego(lite)，重开终端"
     },
     "dbx": {
       "command": "dbx",
-      "hint": "用 dbx agent status 核对，确认后用 dbx agent setup"
+      "hint": "先运行 dbx agent status，确认后安装或刷新手册\n    dbx agent setup",
+      "label": "DBX",
+      "purpose": "核对 SQL 和数据库结构",
+      "install": "npm install -g @dbx-app/cli"
     },
     "apifox-cli": {
       "command": "apifox",
-      "hint": "通过 Apifox 官方渠道核对或更新 Skill"
+      "hint": "在交互安装器中选择全局 apifox-cli\n    npx skills add https://apifox.com",
+      "label": "Apifox CLI",
+      "purpose": "接口契约和套件",
+      "install": "npm install -g apifox-cli@latest"
     }
   },
   "tools": {
@@ -71,12 +86,7 @@
     "前端依赖": "pnpm",
     "Java 工程": "java",
     "可选 HTML 端测报告": "python3",
-    "页面操作": "playwright-cli",
-    "性能与深度网络": "chrome-devtools",
-    "指定 Ego 浏览器": "ego-browser",
-    "接口文档与套件": "apifox",
     "HTTP 调用": "curl",
-    "SQL 数据核对": "dbx",
     "Redis 命令（按需启动）": "dbx-mcp"
   }
 }

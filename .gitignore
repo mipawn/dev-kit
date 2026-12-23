@@ -2,6 +2,9 @@
 /*
 !/.gitignore
 !/README.md
+!/docs/
+/docs/*
+!/docs/installation.md
 !/devkit.mjs
 !/manifest.json
 !/package.json

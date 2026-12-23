@@ -13,6 +13,8 @@
   "files": [
     "devkit.mjs",
     "manifest.json",
+    "docs/installation.md",
+    "scripts/report.mjs",
     "rules/AGENTS.md",
     "scripts/install.mjs",
     "scripts/layout.mjs",

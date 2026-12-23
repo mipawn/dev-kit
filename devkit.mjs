@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
+import { printError } from './scripts/report.mjs';
 import { manage } from './scripts/install.mjs';
 
 const help = `Dev Kit  ·  本机开发能力与任务管理
@@ -10,6 +11,7 @@ const help = `Dev Kit  ·  本机开发能力与任务管理
   node devkit.mjs restore <备份ID>       预览恢复
   node devkit.mjs redis --help          查看 DBX Redis 命令用法
   node devkit.mjs workspace help         任务、历史与本机看板
+  --verbose          显示受管变更明细、入口路径和工具位置（冲突始终显示）
   --apply            执行安装、更新或恢复，并自动备份
   --adopt            接管预览中标出的冲突，事先核对
   --clients a,b      按标准配置目录自动识别，也可指定以下名称（逗号分隔）
@@ -31,7 +33,7 @@ async function main() {
   }
   const {positionals:[command,id,...extra],values}=parseArgs({
     allowPositionals:true,options:{
-      apply:{type:'boolean'},adopt:{type:'boolean'},copy:{type:'boolean'},
+      verbose:{type:'boolean'},apply:{type:'boolean'},adopt:{type:'boolean'},copy:{type:'boolean'},
       clients:{type:'string'},help:{type:'boolean',short:'h'}
     }
   });
@@ -42,6 +44,6 @@ async function main() {
 }
 
 try { await main(); } catch (error) {
-  console.error(error.message);
+  printError(error.message);
   process.exitCode=1;
 }

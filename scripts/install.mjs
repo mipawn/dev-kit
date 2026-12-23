@@ -1,7 +1,7 @@
 import fs from 'node:fs';
-import { findDbx } from '../skills/redis-inspection/scripts/dbx-stdio.mjs';
-import { connectOfficial, executable, officialPaths } from './official.mjs';
-import { describeClients, nextStep, selectedClients } from './clients.mjs';
+import { completed, describeChanges, summarize } from './report.mjs';
+import { connectOfficial, officialPaths } from './official.mjs';
+import { nextStep, selectedClients } from './clients.mjs';
 import { legacyPaths, migrate } from './legacy.mjs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -31,18 +31,6 @@ function changes(plan, previous) {
     items.push({name,before,after,conflict:before!==null && !managed});
   }
   return items;
-}
-
-function describe(items) {
-  for (const item of items) {
-    const op = item.after===null ? '移入备份' : item.before===null ? '新增' : '更新';
-    console.log((item.conflict?'需确认 ':'')+op+'  '+item.name);
-  }
-  if (!items.length) return console.log('受管入口已与安装源一致。可选工具提示请单独核对。');
-  const links=items.filter(item=>item.after?.startsWith('link:')).length;
-  const retired=items.filter(item=>item.after===null).length;
-  const conflicts=items.filter(item=>item.conflict).length;
-  console.log('变更计划 · 链接 '+links+' · 文件或副本 '+(items.length-links-retired)+' · 移入备份 '+retired+' · 需确认 '+conflicts);
 }
 
 function saveBundle(items,plan,apply) {
@@ -133,19 +121,19 @@ function restore(id,opts) {
     plan.set(item.name,entry);
     expected[item.name]=item.after;
   }
-  applyPlan(plan,expected,opts);
+  applyPlan(plan,expected,opts,[],true);
 }
 
-function applyPlan(plan,previous,opts) {
+function applyPlan(plan,previous,opts,actions,restore=false) {
   const items=changes(plan,previous);
-  describe(items);
+  describeChanges(items,opts,actions,restore);
   if (!items.length) return;
   if (items.some(item=>item.conflict) && !opts.adopt) {
     throw Error('有未接管或被本机改过的内容。核对差异后才可加 --adopt。未写入。');
   }
   if (!opts.apply) return console.log('预览完成，添加 --apply 才会写入');
   saveBundle(items,plan,true);
-  console.log('已写入并核对 '+items.length+' 项。');
+  completed(items.length);
 }
 
 export function manage(cmd,id,opts) {
@@ -157,7 +145,8 @@ export function manage(cmd,id,opts) {
   const previous={...old.hashes,[stateFile]:fingerprint(existing(local(stateFile)))};
   const legacy = legacyPaths();
   const upgrading = old.version?.startsWith('1.') || legacy.some(rel => Object.hasOwn(old.hashes || {}, rel));
-  const migrated = upgrading && migrate(plan,previous,clients,cmd==='doctor');
+  const notices=[];
+  const migrated = upgrading && migrate(plan,previous,clients,cmd==='doctor',notices);
   const hashes={...old.hashes};
   if (migrated) {
     for (const rel of legacy) delete hashes[rel];
@@ -174,22 +163,10 @@ export function manage(cmd,id,opts) {
   const state={format:1,version:manifest.version,clients,copy,hashes,officialLinks:links};
   plan.set(stateFile,{type:'file',bytes:Buffer.from(json(state))});
 
-  if (cmd!=='backup') {
-    console.log('Dev Kit '+manifest.version+' · 本机 '+(old.version||'尚未安装')+' · '+process.platform+' '+process.version);
-    console.log('自有 Skill '+Object.keys(manifest.skills).length+' 项 · 共享目录 ~/.agents/skills');
-    describeClients(clients,copy,opts.clients!==undefined);
-    console.log('\n官方 Skill（不自动安装或升级工具）');
-    for (const message of messages) console.log('  '+message);
-  }
+  const actions=cmd==='backup' ? [] : summarize({old,clients,copy,opts,messages,notices,doctor:cmd==='doctor'});
   if (cmd==='doctor') {
-    console.log('\n可选工具（只检查本机路径）');
-    for (const [purpose,command] of Object.entries(manifest.tools)) {
-      const found = command==='dbx-mcp' ? findDbx() : executable(command);
-      console.log((found?'已定位':'按需补装')+'  '+purpose+' · '+command);
-    }
-    if (stat(local('AGENTS.md'))) console.log('注意主目录存在 AGENTS.md，可能重复注入。');
     const items=changes(plan,previous);
-    describe(items);
+    describeChanges(items,{verbose:opts.verbose},actions);
     const partial=upgrading && !migrated;
     if (items.length || partial) {
       process.exitCode=2;
@@ -212,13 +189,14 @@ export function manage(cmd,id,opts) {
       const before=fingerprint(existing(local(name)));
       items.push({name,before,after:before});
     }
+    for (const notice of notices) console.log(notice);
+    if (opts.verbose) for (const item of items) console.log('备份  '+item.name);
     return saveBundle(items,plan,false);
   }
-  console.log('\n本机变更');
   if (cmd==='update' && !old.version) throw Error('首次使用请运行 install');
-  applyPlan(plan,previous,opts);
+  applyPlan(plan,previous,opts,actions);
   if (opts.apply) {
-    console.log('新建本地会话检查 feature-delivery。客户端未识别时，启动一次后重新安装。');
+    console.log('\n下一步 · 新建本地会话检查 feature-delivery。补装官方手册后重跑安装。');
     if (clients.includes('claude')) console.log('Claude Code 可用 /skills 核对。Desktop 请选本地 Code 会话。');
   }
 }

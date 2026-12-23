@@ -92,12 +92,16 @@ function canLink(rel,links) {
 
 function inspect(name,spec,{clients,copy,plan,links,report}) {
   const base = shared(name);
-  if (plan.has(base+'/SKILL.md')) return report('旧版入口迁移后再检查');
-  const bin = executable(spec.command);
-  if (!bin) return report('未定位 '+spec.command+'，按需安装官方工具');
+  if (plan.has(base+'/SKILL.md')) return report('旧入口待迁移','完成迁移后重新运行 doctor');
   const folder = local(base);
-  const upstream = source(name,spec,bin);
+  const bin = executable(spec.command);
   const digest = manual(folder,name);
+  if (!bin) {
+    const step = stat(folder) || spec.link ? '重跑 doctor 检查入口' : spec.hint;
+    const reason = digest ? '已有手册，未找到命令 ' : '未找到命令 ';
+    return report(reason+spec.command,spec.purpose+'。先查 PATH，确认缺失后按需安装\n    '+spec.install+'\n    '+step);
+  }
+  const upstream = source(name,spec,bin);
   const planned = new Map();
   const link = (rel,target) => {
     const to = path.relative(path.dirname(local(rel)),target);
@@ -106,18 +110,18 @@ function inspect(name,spec,{clients,copy,plan,links,report}) {
 
   if (spec.link && upstream && !copy && canLink(base,links)) {
     link(base,upstream.folder);
-    report('随包链接 · '+(upstream.version || '已定位源目录'));
+    report('已定位随包手册 '+(upstream.version || ''));
   } else if (!digest) {
-    return report((stat(folder)?'原入口无效，保留待核对':'缺少手册')+' · '+spec.hint);
+    return stat(folder) ? report('入口异常，已保留','先核对 ~/'+base+' 的指向和归属，不覆盖现有内容') : report('缺少手册',spec.hint);
   } else if (name==='dbx') {
     const {issue,version} = checkDbx(folder,digest);
-    if (issue) return report(issue+' · '+spec.hint);
+    if (issue) return report(issue,spec.hint);
     report('入口与厂商清单匹配 '+(version || ''));
   } else if (upstream) {
-    if (digest!==upstream.digest) return report('入口与随包版本不同，保留 · '+spec.hint);
+    if (digest!==upstream.digest) return report('与随包手册不一致，已保留','先核对 ~/'+base+'。'+spec.hint);
     report('入口与随包手册一致'+(upstream.version ? ' '+upstream.version : ''));
   } else {
-    report('入口可用，版本未核实 · '+spec.hint);
+    report('入口可用，版本未核实',undefined,'info');
   }
 
   for (const key of clients) {
@@ -130,9 +134,12 @@ function inspect(name,spec,{clients,copy,plan,links,report}) {
       continue;
     }
     const dest = local(alias);
-    if (!stat(dest)) report(key+' · 复制模式请通过厂商接入');
-    else if (!stat(dest).isSymbolicLink() || !digest || manual(dest,name)!==digest) {
-      report(key+' · 保留独立入口，请核对');
+    const label=Object.values(client.entries).join(' / ');
+    if (!stat(dest)) {
+      // 当前 Antigravity 也扫描共享根目录，复制模式无需再补一份。
+      if (key==='claude') report(label+' 缺少独立入口','复制模式请按指南将官方手册接入 ~/'+client.dir+'/skills');
+    } else if (!digest || manual(dest,name)!==digest) {
+      report(label+' 保留独立入口','请核对 ~/'+alias+' 是否需要更新');
     }
   }
   for (const [rel,entry] of planned) {
@@ -145,11 +152,11 @@ export function connectOfficial(plan,clients,copy,old) {
   const links = {...old};
   const messages = [];
   for (const [name,spec] of Object.entries(manifest.officialSkills)) {
-    const report = text => messages.push(name+' · '+text);
+    const report = (text,action,level=action?'warn':'ok') => messages.push({name,label:spec.label,text,action,level});
     try {
       inspect(name,spec,{clients,copy,plan,links,report});
     } catch {
-      report('无法可靠识别，保留现状 · '+spec.hint);
+      report('无法可靠识别，已保留',spec.hint);
     }
   }
   return {links,messages};

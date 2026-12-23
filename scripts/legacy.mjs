@@ -58,7 +58,7 @@ function vendorFiles(base) {
   return data.files;
 }
 
-export function migrate(plan, previous, clients, diagnose=false) {
+export function migrate(plan, previous, clients, diagnose=false, notices=[]) {
   // 共享入口一旦退休，所有已接入的客户端必须同时拿到新入口。
   const omitted = Object.entries(manifest.clients).filter(([key,client])=>{
     if (clients.includes(key)) return false;
@@ -68,18 +68,18 @@ export function migrate(plan, previous, clients, diagnose=false) {
   if (omitted.length) {
     const message='首次迁移需一并选择已接入的客户端 '+omitted.map(([key])=>key).join(', ')+'。请去掉 --clients 后先预览完整安装。';
     if (!diagnose) throw Error(message);
-    console.log('仅检查所选入口，本次不预览旧入口迁移。'+message);
+    notices.push('仅检查所选入口，本次不预览旧入口迁移。'+message);
     return false;
   }
   for (const name of Object.keys(retired)) {
     const {base,originals,aliases}=paths(name);
     if (!previous[originals[0]]) continue;
     if (stat(local(base))?.isSymbolicLink() || originals.some(file=>!unchanged(file,previous))) {
-      console.log('保留已被本机或厂商修改的旧入口 '+base);
+      notices.push('保留已被本机或厂商修改的旧入口 '+base);
       continue;
     }
     if ((name==='database-query' || manifest.officialSkills[name]) && hasCustomLink(base,aliases,previous,clients)) {
-      console.log('保留自定义链接及其共享入口 '+base);
+      notices.push('保留自定义链接及其共享入口 '+base);
       continue;
     }
     const vendor = name==='dbx' ? vendorFiles(base) : {};

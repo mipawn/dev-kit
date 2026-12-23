@@ -37,29 +37,18 @@ function checkOverrides(dir,label) {
     } catch { conflicts.push(name); }
   }
   if (conflicts.length) {
-    console.log('请核对 '+label+' 的 ~/'+dir+'，同名入口可能优先加载，已保留 '+conflicts.join(', '));
+    return '请核对 '+label+' 的 ~/'+dir+'，同名入口可能优先加载，已保留 '+conflicts.join(', ');
   }
 }
 
-export function describeClients(clients,copy,explicit) {
-  console.log('\n客户端入口（按配置目录判断，未启动应用）');
-  for (const [key,client] of groups) {
-    const selected=clients.includes(key);
-    const dest=client.skills ? '~/'+client.dir+'/skills（'+(copy?'自有副本':'逐项链接')+'）' : '~/.agents/skills（原生共享）';
-    const inactive=explicit ? '未选择' : '未发现标准目录，按需启动客户端后重跑安装';
-    const status=selected ? dest : inactive;
-    for (const [id,label] of Object.entries(client.entries)) {
-      console.log('  '+label+' ['+id+']  '+status);
-    }
-  }
+export function clientWarnings(clients) {
+  const warnings=[];
   if (clients.includes('antigravity')) {
-    checkOverrides('.gemini/antigravity-cli/skills','Antigravity CLI');
-    checkOverrides('.gemini/skills','Antigravity CLI');
+    warnings.push(checkOverrides('.gemini/antigravity-cli/skills','Antigravity CLI'));
+    warnings.push(checkOverrides('.gemini/skills','Antigravity CLI'));
   }
-  if (clients.includes('dsh')) checkOverrides('.dsh/skills','DSH Desktop');
-  if (clients.includes('claude')) {
-    console.log('Claude Code 与 Desktop 共用本地入口。Cowork、云端及远端主机需另行配置。');
-  }
+  if (clients.includes('dsh')) warnings.push(checkOverrides('.dsh/skills','DSH Desktop'));
+  return warnings.filter(Boolean);
 }
 
 export function nextStep(opts,clients,partial) {
