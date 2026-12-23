@@ -12,7 +12,10 @@ const help = `Dev Kit  ·  本机开发能力与任务管理
   node devkit.mjs workspace help         任务、历史与本机看板
   --apply            执行安装、更新或恢复，并自动备份
   --adopt            接管预览中标出的冲突，事先核对
-  --clients a,b      指定 codex,claude,antigravity,dsh，默认按已有目录识别
+  --clients a,b      按标准配置目录自动识别，也可指定以下名称（逗号分隔）
+                     antigravity-cli,antigravity-desktop,codex-desktop,dsh-desktop,
+                     claude-code,claude-desktop（仅本地 Code）
+                     同目录只写一次，仍支持 antigravity,codex,dsh,claude
   --copy             自有技能用副本，官方入口仅检查，Windows 默认开启`;
 
 async function main() {

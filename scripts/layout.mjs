@@ -50,15 +50,6 @@ export function source(rel) {
   return file;
 }
 
-export function selectedClients(names) {
-  const selected = names ? names.split(',') :
-    Object.keys(manifest.clients).filter(name=>stat(local(manifest.clients[name].dir))?.isDirectory());
-  for (const name of selected) {
-    if (!Object.hasOwn(manifest.clients,name)) throw Error('未知客户端 '+name);
-  }
-  return [...new Set(selected)].sort();
-}
-
 export function targets(clients,copy) {
   const plan = new Map();
   const file = name => ({type:'file', bytes:fs.readFileSync(source(name))});

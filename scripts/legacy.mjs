@@ -58,7 +58,7 @@ function vendorFiles(base) {
   return data.files;
 }
 
-export function migrate(plan, previous, clients) {
+export function migrate(plan, previous, clients, diagnose=false) {
   // 共享入口一旦退休，所有已接入的客户端必须同时拿到新入口。
   const omitted = Object.entries(manifest.clients).filter(([key,client])=>{
     if (clients.includes(key)) return false;
@@ -66,7 +66,10 @@ export function migrate(plan, previous, clients) {
     return Object.keys(previous).some(name => name.startsWith(prefix)) && stat(local(client.dir));
   });
   if (omitted.length) {
-    throw Error('首次迁移需一并选择已接入的客户端：'+omitted.map(([key])=>key).join(', ')+'。请检查 --clients。');
+    const message='首次迁移需一并选择已接入的客户端 '+omitted.map(([key])=>key).join(', ')+'。请去掉 --clients 后先预览完整安装。';
+    if (!diagnose) throw Error(message);
+    console.log('仅检查所选入口，本次不预览旧入口迁移。'+message);
+    return false;
   }
   for (const name of Object.keys(retired)) {
     const {base,originals,aliases}=paths(name);
@@ -101,4 +104,5 @@ export function migrate(plan, previous, clients) {
       }
     }
   }
+  return true;
 }

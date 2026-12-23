@@ -2,21 +2,39 @@
   "clients": {
     "codex": {
       "dir": ".codex",
-      "rules": "AGENTS.md"
+      "rules": "AGENTS.md",
+      "entries": {
+        "codex-desktop": "Codex Desktop"
+      }
     },
     "claude": {
       "dir": ".claude",
       "rules": "CLAUDE.md",
-      "skills": true
+      "skills": true,
+      "entries": {
+        "claude-code": "Claude Code",
+        "claude-desktop": "Claude Desktop（本地 Code）"
+      }
     },
     "antigravity": {
       "dir": ".gemini/config",
       "rules": "AGENTS.md",
-      "skills": true
+      "skills": true,
+      "detect": [
+        ".gemini/antigravity-cli",
+        ".gemini/antigravity"
+      ],
+      "entries": {
+        "antigravity-cli": "Antigravity CLI",
+        "antigravity-desktop": "Antigravity Desktop"
+      }
     },
     "dsh": {
       "dir": ".dsh",
-      "rules": "AGENTS.md"
+      "rules": "AGENTS.md",
+      "entries": {
+        "dsh-desktop": "DSH Desktop"
+      }
     }
   },
   "officialSkills": {

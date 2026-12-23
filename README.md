@@ -1,59 +1,56 @@
 # Dev Kit
 
-在家维护通用规则和技能，其他电脑按需更新。项目知识、任务、账号和验证记录各自留在本机。
+在多台电脑上复用开发规则和 13 个通用 Skill。支持 Antigravity CLI、Antigravity Desktop、Codex Desktop、DSH Desktop、Claude Code 和 Claude Desktop 的本地 Code 会话。任务、项目知识和验证记录各自留在本机。
 
-## 一条命令安装或更新
+## 快速开始
 
-准备好 Node.js 20+、[npx](https://docs.npmjs.com/cli/v11/commands/npx/) 和 Git。在业务仓库外运行，首次安装和以后更新都用同一条命令。
+准备 Node.js 20+、Git 和 npx。先启动一次要用的客户端，在业务仓库外打开终端。日常使用无需手动创建软链。离线包只需 Node.js 20+，请按下文离线步骤操作。
+
+### 1. 安装或更新
 
 ```sh
 npx -y github:mipawn/dev-kit install --apply
 ```
 
-每次运行都跟随 [GitHub 默认分支](https://github.com/mipawn/dev-kit)。公开仓库无需个人 GitHub 密钥或令牌。安装器自动识别[已有客户端目录](#四端入口)，按[官方 Skill 接入规则](#工具自带的-skill)补齐本机链接，只写入有变化的文件和链接，写入前自动备份。看到“已与安装源一致”就无需再操作。更新后开新会话加载规则。
+在线命令默认取 [GitHub 主分支](https://github.com/mipawn/dev-kit)，识别已有配置目录，安装自有规则和 Skill，补齐可识别的官方 Skill 入口。只写入发生变化的受管项，写前自动备份。去掉 `--apply` 可先预览。看到“需确认”时先停下核对，尤其是公司受管配置。
 
-去掉 `--apply` 可先预览。用以下命令检查安装结果和可选工具。
+**离线使用**　解压源码包，在包含 `devkit.mjs` 的目录执行下列命令。完成后直接看第 2 步的结果说明，无需联网或运行 npm install。
+
+```sh
+node devkit.mjs install --apply
+node devkit.mjs doctor
+```
+
+### 2. 检查结果
+
+在线安装使用下列命令。离线包请始终使用包内的 `node devkit.mjs doctor`，以免检查到其他版本。
 
 ```sh
 npx -y github:mipawn/dev-kit doctor
 ```
 
-**遇到冲突先停。** 核对“需确认”的路径，确认归 Dev Kit 管理后才加 `--adopt` 预览，再决定是否加 `--apply`。不得覆盖公司受管设置或其他工具的文件。
+先看客户端入口，再看官方 Skill 与变更计划。未使用的可选工具可以跳过。安装器只检查本机文件和命令路径，不启动客户端、不登录服务、不替你下载或升级厂商工具。通过 npx 获取 Dev Kit 本身可能需要联网。
 
-### 固定版本与备用下载方式
+### 3. 在客户端确认
 
-需要在多台机器复现同一版本时，将 `COMMIT_SHA` 换成[提交历史](https://github.com/mipawn/dev-kit/commits)中的完整提交 SHA。
+新开本地会话，查看 `feature-delivery` 是否可用。Claude Code 和 Antigravity CLI 可以用 `/skills` 查看。Claude Desktop 选 **Code → 本地会话**。也可以直接问“请列出可用的 Skill，说明 feature-delivery 适合哪些任务，不要修改文件”。
 
-```sh
-npx -y github:mipawn/dev-kit#COMMIT_SHA install --apply
-```
+[需要手动处理的情况](#什么时候需要手动处理) · [官方工具](#可选工具和官方-skill) · [使用示例](#如何选能力) · [六端路径](#六个客户端如何共享文件) · [备份恢复](#私有工作区和恢复)
 
-如果本机 Git 强制使用 SSH 或提示登录，可直接通过 HTTPS 获取[该提交的归档](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)，无需修改公司 Git 配置。
+## 什么时候需要手动处理
 
-```sh
-npx -y https://github.com/mipawn/dev-kit/archive/COMMIT_SHA.tar.gz install --apply
-```
-
-只使用公司允许的来源。若无法使用 npx，可下载同一提交的 ZIP，解压后运行 `node devkit.mjs install --apply`。
-
-## 如何选能力
-
-| 直接说需求 | 能力与结果 |
+| 提示或现象 | 建议操作 |
 |---|---|
-| 帮我把这份需求完整做完 | [feature-delivery](skills/feature-delivery/SKILL.md) 按需要串联分析、实施、审查和授权验证 |
-| 帮我看看产品遗漏了什么 | [business-analysis](skills/business-analysis/SKILL.md) 给反例与待确认的业务决定 |
-| 不要沿用我的方案，独立提建议 | [product-discovery](skills/product-discovery/SKILL.md) 比较方案和反证 |
-| 为什么这个现象偶尔出现 | [issue-diagnosis](skills/issue-diagnosis/SKILL.md) 定位首个差异，明确证据缺口 |
-| 改组件或接口、帮我审代码 | [React](skills/react-code-conventions/SKILL.md)、[Java](skills/java-code-conventions/SKILL.md)、[独立审查](skills/code-review/SKILL.md) 按可维护性评估 |
-| 只验页面、只验后端、跑跨端流程 | [business-verification](skills/business-verification/SKILL.md) 按业务终点取证 |
-| 打开页面、查请求、分析慢在哪里 | [browser-operations](skills/browser-operations/SKILL.md) 选择合适的工具，返回直接观察 |
-| 查接口定义、查库、看缓存是否过期 | [api-contracts](skills/api-contracts/SKILL.md)、[DBX](#dbx-的使用建议)、[redis-inspection](skills/redis-inspection/SKILL.md) |
-| 拟写提交信息 | [commit-message](skills/commit-message/SKILL.md) 遵守授权边界 |
-| 单独看任务、断点或项目知识 | [task-workspace](skills/task-workspace/SKILL.md) 读取本机记录 |
+| 新增客户端或未发现标准目录 | 先启动客户端并完成初始化，再重跑安装。已确认使用标准路径时，也可用 `--clients` 明确指定 |
+| 有 CLI、缺少官方手册 | 按[官方 Skill 指南](#工具自带的-skill)安装手册，再跑 Dev Kit。安装 CLI、安装手册、让客户端发现手册是三个步骤 |
+| 变更计划出现“新增”链接 | 核对后执行 `install --apply`，不用手写 `ln -s` |
+| 需确认、同名入口、链接失效 | 对照下面的目录表检查实际指向，保留自建或厂商管理的入口。仅在确认属 Dev Kit 且需要接管时加 `--adopt` 预览，不用它强制替换厂商链接 |
+| Windows 或 `--copy` | 自有 Skill 用副本，官方 Skill 只检查。Claude 等客户端需要独立入口时，用厂商支持的安装方式接入 |
+| 本机已装，桌面会话仍看不到 | 检查实际执行主机、会话类型、同名覆盖和组织策略。Claude Cowork、普通聊天、云端或 SSH 不依赖本机 Code 会话的软链 |
 
-主 Agent 直接处理简单任务。需要隔离上下文或并行推进时，按独立问题分工，先确定共享契约和修改范围。独立审查由未参与实现的只读审查者完成，主 Agent 核实结论并交付。具体触发条件见[全局协作](rules/AGENTS.md)。
+`doctor` 的退出码 0 表示没有受管变更，2 表示还有待处理的变更，1 表示检查异常。可选工具提示需另看。检查通过只说明文件状态，不能证明客户端已加载或服务授权可用。
 
-## 推荐工具与安装入口
+## 可选工具和官方 Skill
 
 Dev Kit 自带工作流、工程规范和操作边界。外部工具由使用者按需下载安装，缺什么补什么。仅做需求分析、审查、看板和知识管理时，无需安装整张表里的软件。
 
@@ -79,9 +76,21 @@ Dev Kit 管理工具选择、授权和验收标准，厂商管理工具及手册
 | DBX | 对照厂商清单中入口文件的指纹 | 缺失或不匹配时按下节核对 |
 | Apifox | 识别共享目录中同名手册，版本显示未核实 | 通过原渠道维护手册 |
 
-- 共享入口在 `~/.agents/skills`。链接模式下为已选中的 Claude 和 Antigravity 补缺，Codex 和 DSH 读取共享目录。Windows 默认或显式 `--copy` 仅复制自有技能，官方手册仅检查，由厂商提供客户端入口。
+- 共享入口在 `~/.agents/skills`。Claude 的两个本地入口共用一套逐项链接。Antigravity 的两个入口也共用一套兼容链接。Codex 和 DSH 使用共享目录。Windows 默认或显式 `--copy` 仅复制自有技能，官方手册仅检查，由厂商提供客户端入口。
 - 只更新 Dev Kit 创建且目标未被改动的官方链接。其他同名目录或软链原样保留，异常时提示核对。链接记录单独存入本机安装记录，备份只涉及受管入口。工具升级不会自动执行 Dev Kit。
 - 检测基于本地路径、手册名称和可用的入口文件摘要。匹配仅指 `SKILL.md` 内容一致，不证明全部附件、工具运行状态或线上版本。无法确定版本时看本机帮助。浏览器扩展和已登录会话另行授权。
+
+### Playwright 示例
+
+已安装 CLI 的电脑从第二步开始。只在需要浏览器操作且允许安装该工具时执行。没有 pnpm 时，可按 [Playwright 官方说明](https://github.com/microsoft/playwright-cli#installation)使用 npm 安装。
+
+```sh
+pnpm add -g @playwright/cli
+playwright-cli install --help
+playwright-cli install --skills=agents --global
+```
+
+确认官方手册出现在共享目录后，重新执行快速开始中的安装命令，再用 `doctor` 检查。Claude Code 和 Claude Desktop 的本地 Code 会话共用 `~/.claude/skills/playwright-cli`，不用再装第二份。若已存在不同版本或自定义入口，先查明归属再操作。
 
 ### DBX 的使用建议
 
@@ -106,28 +115,73 @@ node ~/.agents/skills/redis-inspection/scripts/redis.mjs --connection demo --db 
 - DBX 权限、生产保护和人工确认仍然有效。仅执行用户授权的操作，删除等危险动作先确认。超时、结果过大或内容被拦截时，写入可能已经发生，先核实再决定下一步。不要绕过 DBX 拒绝。
 - 使用官方本机程序（~/.dbx/bin，或 macOS / Linux 的 /opt/homebrew/bin、/usr/local/bin、/usr/bin）。不自动安装或连接 DBX Web。macOS / Linux 离线验证用 `node --test tests/redis.test.mjs`，只使用虚构响应。
 
-### 新设备与升级
+## 如何选能力
 
-[manifest.json](manifest.json) 列出本机可选命令与四端入口。doctor 核对安装版本、文件、PATH 及 DBX 固定安装位置，退出码 0 表示无待写入的受管变更（仍需查看可选工具提示），2 表示存在待应用差异，1 表示异常。找到命令不代表已登录、能连接数据库或有目标权限。Dev Kit 的 doctor 不联网、不运行厂商命令；通过 npx 获取工具时可能需要下载。
+| 直接说需求 | 能力与结果 |
+|---|---|
+| 帮我把这份需求完整做完 | [feature-delivery](skills/feature-delivery/SKILL.md) 按需要串联分析、实施、审查和授权验证 |
+| 帮我看看产品遗漏了什么 | [business-analysis](skills/business-analysis/SKILL.md) 给反例与待确认的业务决定 |
+| 不要沿用我的方案，独立提建议 | [product-discovery](skills/product-discovery/SKILL.md) 比较方案和反证 |
+| 为什么这个现象偶尔出现 | [issue-diagnosis](skills/issue-diagnosis/SKILL.md) 定位首个差异，明确证据缺口 |
+| 改组件或接口、帮我审代码 | [React](skills/react-code-conventions/SKILL.md)、[Java](skills/java-code-conventions/SKILL.md)、[独立审查](skills/code-review/SKILL.md) 按可维护性评估 |
+| 只验页面、只验后端、跑跨端流程 | [business-verification](skills/business-verification/SKILL.md) 按业务终点取证 |
+| 打开页面、查请求、分析慢在哪里 | [browser-operations](skills/browser-operations/SKILL.md) 选择合适的工具，返回直接观察 |
+| 查接口定义、查库、看缓存是否过期 | [api-contracts](skills/api-contracts/SKILL.md)、[DBX](#dbx-的使用建议)、[redis-inspection](skills/redis-inspection/SKILL.md) |
+| 拟写提交信息 | [commit-message](skills/commit-message/SKILL.md) 遵守授权边界 |
+| 单独看任务、断点或项目知识 | [task-workspace](skills/task-workspace/SKILL.md) 读取本机记录 |
 
-从 2.2 升级到 2.3 或更高版本时，安装器会将仍匹配安装记录的旧 database-query 入口和关联链接移入本机备份。保留已自行修改的入口和厂商维护的 dbx。
+主 Agent 直接处理简单任务。需要隔离上下文或并行推进时，按独立问题分工，先确定共享契约和修改范围。独立审查由未参与实现的只读审查者完成，主 Agent 核实结论并交付。具体触发条件见[全局协作](rules/AGENTS.md)。
 
-## 四端入口
+## 六个客户端如何共享文件
 
-规则源在 [rules/AGENTS.md](rules/AGENTS.md)，安装副本在 ~/.agents/AGENTS.md，能力在 ~/.agents/skills/。macOS 默认相对链接，Windows 默认副本，其他系统可选 --copy。初次可用 --clients codex,claude,antigravity,dsh 指定入口，默认按已存在的标准目录识别。
+[规则源](rules/AGENTS.md)在本机安装为 `~/.agents/AGENTS.md`，Skill 统一放在 `~/.agents/skills/`。macOS 和 Linux 默认使用相对软链，Windows 默认复制自有文件。六个客户端共用四组配置目录，安装时按目录去重。
 
-| 客户端 | 全局约定 | 能力目录 |
+| 客户端与参数 | 全局规则入口 | Skill 读取方式 |
 |---|---|---|
-| codex | ~/.codex/AGENTS.md | [原生发现共享目录](https://developers.openai.com/codex/skills/) |
-| claude | ~/.claude/CLAUDE.md | ~/.claude/skills/ 的逐项入口 |
-| antigravity | ~/.gemini/config/AGENTS.md | ~/.gemini/config/skills/ 的逐项入口 |
-| dsh | ~/.dsh/AGENTS.md | [原生发现共享目录](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.md) |
+| [Antigravity CLI](https://antigravity.google/docs/customization-discovery/?tab=cli) · `antigravity-cli` | `~/.gemini/config/AGENTS.md` | 共用 `~/.gemini/config/skills/` 逐项兼容链接，也能原生扫描共享目录 |
+| [Antigravity Desktop](https://antigravity.google/docs/customization-discovery/) · `antigravity-desktop` | `~/.gemini/config/AGENTS.md` | 与 CLI 共用配置目录，可在项目设置的 Customizations 查看 |
+| [Codex Desktop](https://developers.openai.com/codex/skills/) · `codex-desktop` | `~/.codex/AGENTS.md` | 原生读取 `~/.agents/skills/`，不重复建链 |
+| [DSH Desktop](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.md) · `dsh-desktop` | `~/.dsh/AGENTS.md` | 默认本机文件系统提供器读取共享目录，关闭默认根目录的预设需另行核对 |
+| [Claude Code](https://code.claude.com/docs/en/skills) · `claude-code` | `~/.claude/CLAUDE.md` | 在 `~/.claude/skills/` 为每项 Skill 建立入口 |
+| [Claude Desktop](https://code.claude.com/docs/en/desktop) · `claude-desktop` | `~/.claude/CLAUDE.md` | 本地 Code 会话与 Claude Code 读取同一目录 |
 
-1.x → 2.0 首次迁移请让全部已接入客户端一并更新。安装记录用于识别旧入口，匹配旧指纹的文件与对应链接移入本机备份。已被厂商或用户改写的入口保留并提示核对。没有旧安装记录时，不推断同名文件归属。未跟踪的旧版缓存和本机手册不由安装器清理。重名、非标准路径或受管策略需人工核对。
+Antigravity 的 `~/.gemini/config/skills/` 比共享目录优先。CLI 还优先读取 `~/.gemini/antigravity-cli/skills/` 和 `~/.gemini/skills/`。DSH 的 `~/.dsh/skills/` 也比共享目录优先。Dev Kit 会提示这些位置中可能遮住共享 Skill 的同名入口，不会把所有 Skill 再写入 CLI 专用目录。
+
+### 只接入指定客户端
+
+在源码包目录中预览两个客户端的配置，确认后追加 `--apply`。
+
+```sh
+node devkit.mjs install --clients antigravity-cli,claude-desktop
+```
+
+旧参数 `antigravity`、`codex`、`dsh`、`claude` 继续有效。指定任一共用目录的客户端会同时影响使用该目录的另一端，`--clients` 不会隔离共享 Skill 或卸载未选中的客户端。默认按本机标准目录识别，不根据目录推断应用已安装。使用自定义配置根目录时请先核对，尤其是远端主机。
+
+## 换电脑与升级
+
+新电脑重复快速开始。以后新装客户端或更新厂商工具时，重跑 `doctor`，核对后执行 `install --apply`。各台电脑保留自己的路径、授权和安装记录。
+
+首次迁移旧入口时，去掉 `--clients` 让已接入的客户端一起更新。从 2.2 升级会将仍匹配安装记录的 `database-query` 旧入口和关联链接移入本机备份。保留已有自定义改动和官方 DBX。没有安装记录时，不根据同名文件推断归属。
+
+### 固定版本与备用下载方式
+
+需要在多台机器复现同一版本时，将 `COMMIT_SHA` 换成[提交历史](https://github.com/mipawn/dev-kit/commits)中的完整提交 SHA。
+
+```sh
+npx -y github:mipawn/dev-kit#COMMIT_SHA install --apply
+```
+
+如果本机 Git 强制使用 SSH 或提示登录，可直接通过 HTTPS 获取[该提交的归档](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)，无需修改公司 Git 配置。
+
+```sh
+npx -y https://github.com/mipawn/dev-kit/archive/COMMIT_SHA.tar.gz install --apply
+```
+
+只使用公司允许的来源。若无法使用 npx，可下载同一提交的 ZIP，解压后运行 `node devkit.mjs install --apply`。
 
 ## 私有工作区和恢复
 
-默认 ~/.agents/workspace/，可用 AI_WORKSPACE_DIR 指向本机独立绝对路径。不能指向仓库、工具源码、软链接或同步目录。四端要共享进度就使用相同路径；不同电脑分别保有自己的数据。
+默认 ~/.agents/workspace/，可用 AI_WORKSPACE_DIR 指向本机独立绝对路径。不能指向仓库、工具源码、软链接或同步目录。同机各端共用此目录即可接续任务；不同电脑分别保有自己的数据。
 
 ```sh
 node devkit.mjs workspace list
