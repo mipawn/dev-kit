@@ -2,7 +2,7 @@
 
 一套个人研发规则，六个本地客户端共用。支持 **Antigravity CLI、Antigravity Desktop、Codex Desktop、DSH Desktop、Claude Code 和 Claude Desktop 的本地 Code 会话**。
 
-- 13 个自有 Skill 覆盖需求分析、开发、排障、代码审查和业务验收，主 Agent 按任务分工。
+- 13 个自有 Skill 覆盖需求分析、开发、排障、代码审查和业务验收，由主 Agent 按需自主协调执行。
 - 自动识别标准目录并补齐受管入口，检查五个官方 Skill。厂商工具按需安装和更新。
 - 变更前自动备份，项目知识、账号配置与验证记录留在本机。
 
@@ -79,18 +79,18 @@ node devkit.mjs install --verbose
 
 | 直接说需求 | 能力与结果 |
 |---|---|
-| 帮我把这份需求完整做完 | [feature-delivery](skills/feature-delivery/SKILL.md) 按需要串联分析、实施、审查和授权验证 |
+| 帮我把这份需求完整做完 | [feature-delivery](skills/feature-delivery/SKILL.md) 按需要协调分析、实施、审查和授权验证 |
 | 帮我看看产品遗漏了什么 | [business-analysis](skills/business-analysis/SKILL.md) 给反例与待确认的业务决定 |
 | 不要沿用我的方案，独立提建议 | [product-discovery](skills/product-discovery/SKILL.md) 比较方案和反证 |
 | 为什么这个现象偶尔出现 | [issue-diagnosis](skills/issue-diagnosis/SKILL.md) 定位首个差异，明确证据缺口 |
-| 改组件或接口、帮我审代码 | [React](skills/react-code-conventions/SKILL.md)、[Java](skills/java-code-conventions/SKILL.md)、[独立审查](skills/code-review/SKILL.md) 按可维护性评估 |
+| 改组件或接口、帮我审代码 | [React](skills/react-code-conventions/SKILL.md)、[Java](skills/java-code-conventions/SKILL.md)、[代码审查](skills/code-review/SKILL.md) 按可维护性评估 |
 | 只验页面、只验后端、跑跨端流程 | [business-verification](skills/business-verification/SKILL.md) 按业务终点取证 |
 | 打开页面、查请求、分析慢在哪里 | [browser-operations](skills/browser-operations/SKILL.md) 选择合适的工具，返回直接观察 |
 | 查接口定义、查库、看缓存是否过期 | [api-contracts](skills/api-contracts/SKILL.md)、[DBX](docs/installation.md#dbx-cli)、[redis-inspection](skills/redis-inspection/SKILL.md) |
 | 拟写提交信息 | [commit-message](skills/commit-message/SKILL.md) 遵守授权边界 |
 | 单独看任务、断点或项目知识 | [task-workspace](skills/task-workspace/SKILL.md) 读取本机记录 |
 
-主 Agent 直接处理简单任务。需要隔离上下文或并行推进时，按独立问题分工，先确定共享契约和修改范围。独立审查由未参与实现的只读审查者完成，主 Agent 核实结论并交付。具体触发条件见[全局协作](rules/AGENTS.md)。
+主 Agent 根据任务复杂度、风险、依赖关系、上下文负担和独立执行收益，自主决定执行方式。根据实际需要进行独立调查、并行实现、代码审查或验证，统一核实并交付。用户明确要求独立 CR 时使用未参与实现的只读独立审查者。具体协作原则见[全局协作](rules/AGENTS.md)。
 
 ### Redis 命令
 
