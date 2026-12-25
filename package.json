@@ -1,6 +1,6 @@
 {
   "name": "dev-kit",
-  "version": "2.5.2",
+  "version": "2.6.0",
   "private": true,
   "description": "个人 AI 研发工具、全局指令和多客户端技能安装器",
   "type": "module",
@@ -38,6 +38,9 @@
     "skills/java-code-conventions/references/data.md",
     "skills/product-discovery/SKILL.md",
     "skills/react-code-conventions/SKILL.md",
+    "skills/react-code-conventions/references/bundle-and-js.md",
+    "skills/react-code-conventions/references/components.md",
+    "skills/react-code-conventions/references/rendering.md",
     "skills/react-code-conventions/references/state.md",
     "skills/redis-inspection/SKILL.md",
     "skills/redis-inspection/scripts/dbx-stdio.mjs",
