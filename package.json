@@ -1,6 +1,6 @@
 {
   "name": "dev-kit",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "private": true,
   "description": "个人 AI 研发工具、全局指令和多客户端技能安装器",
   "type": "module",
