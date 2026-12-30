@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { stat, workspace } from './workspace.mjs';
+import { formatSearchResult, searchWorkspace } from './search.mjs';
 import { parseArgs } from 'node:util';
 import { randomUUID } from 'node:crypto';
 
@@ -98,13 +99,38 @@ function refresh() {
   console.log(board);
 }
 
-function create(slug, {title = slug, repos = ''}) {
+const TASK_TEMPLATES = {
+  light: {
+    next: '核对目标、基线与关键约束',
+    sections: ['## 目标与关键决定', '## 分支与基线', '## 验收点与当前状态'],
+  },
+  bug: {
+    next: '核对版本、线上现象与首个差异边界',
+    sections: ['## 现象与根因', '## 最小修法与影响范围', '## 回归验证与知识沉淀'],
+  },
+  full: {
+    next: '核对目标、当前基线和关键约束',
+    sections: ['## 目标与边界', '## 决定与否决理由', '## 各仓基线与当前断点', '## 验收场景与证据', '## 审查与收口沉淀'],
+  },
+};
+
+function create(slug, {title = slug, repos = '', kind = 'light'}) {
   if (!slug || !/^[a-z0-9][a-z0-9_-]*$/i.test(slug) || !title?.trim()) throw Error('使用英文、数字、短横线或下划线命名，标题不可空');
+  if (!Object.hasOwn(TASK_TEMPLATES, kind)) throw Error('--kind 仅支持 light、bug 或 full');
+  const template = TASK_TEMPLATES[kind];
   const id = date().replaceAll('-','') + '-' + slug;
   const dir = path.join(active,id);
   fs.mkdirSync(dir,{mode:0o700});
-  const text = ['---','title: '+JSON.stringify(title),'status: working','repos: '+JSON.stringify(repos),
-    'next: 核对目标、当前基线和关键约束','---','','## 目标与边界','','## 决定与理由','','## 各仓基线与当前断点','','## 验收场景与证据',''].join('\n');
+  const text = [
+    '---',
+    'title: '+JSON.stringify(title),
+    'status: working',
+    'repos: '+JSON.stringify(repos),
+    'next: '+template.next,
+    '---',
+    '',
+    ...template.sections.flatMap(section => [section, '']),
+  ].join('\n');
   fs.writeFileSync(path.join(dir,'TASK.md'),text,{flag:'wx',mode:0o600});
   console.log(path.join(dir,'TASK.md'));
   refresh();
@@ -124,11 +150,26 @@ function finish(id) {
 }
 
 function main() {
-  const {positionals:[cmd='list', id], values} = parseArgs({allowPositionals:true,options:{
-    title:{type:'string'},repos:{type:'string'},history:{type:'boolean'},help:{type:'boolean',short:'h'}
+  const {positionals, values} = parseArgs({allowPositionals:true,options:{
+    title:{type:'string'},repos:{type:'string'},kind:{type:'string'},
+    scope:{type:'string'},limit:{type:'string'},'max-chars':{type:'string'},
+    json:{type:'boolean'},history:{type:'boolean'},help:{type:'boolean',short:'h'}
   }});
+  const [cmd='list', id] = positionals;
   if (values.help || cmd === 'help') {
-    console.log('create <slug> [--title 名称] [--repos a,b]  |  list [--history]  |  show <ID或关键词> [--history]  |  board  |  archive <完整ID>');
+    console.log('create <slug> [--title 名称] [--repos a,b] [--kind light|bug|full]  |  list [--history]  |  show <ID或关键词> [--history]  |  search <关键词...> [--scope all|knowledge|tasks] [--history] [--limit N] [--max-chars N] [--json]  |  board  |  archive <完整ID>');
+    return;
+  }
+  if (cmd === 'search') {
+    const query = positionals.slice(1).join(' ').trim();
+    const result = searchWorkspace(root, query, {
+      scope: values.scope,
+      history: values.history,
+      limit: values.limit,
+      maxChars: values['max-chars'],
+    });
+    if (values.json) console.log(JSON.stringify(result, null, 2));
+    else console.log(formatSearchResult(result));
     return;
   }
   if (cmd === 'show') {

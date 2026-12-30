@@ -50,6 +50,7 @@
     "skills/task-workspace/references/tasks.md",
     "skills/task-workspace/scripts/board.html",
     "skills/task-workspace/scripts/inspect.mjs",
+    "skills/task-workspace/scripts/search.mjs",
     "skills/task-workspace/scripts/workflow.mjs",
     "skills/task-workspace/scripts/workspace.mjs"
   ]

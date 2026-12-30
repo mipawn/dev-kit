@@ -162,11 +162,12 @@ npx -y https://github.com/mipawn/dev-kit/archive/COMMIT_SHA.tar.gz install --app
 
 ```sh
 node devkit.mjs workspace list
+node devkit.mjs workspace search "关键词"
 node devkit.mjs workspace board
 node devkit.mjs workspace list --history
 ```
 
-离开源码目录也可运行 `node ~/.agents/skills/task-workspace/scripts/workflow.mjs board`。首次生成时初始化工作区。AI 在 tasks/ 下维护 TASK.md，归档在 archive/，项目卡在 knowledge/。源码的 board.html 是空模板，工作区的 BOARD.html 是包含活动任务正文的私有快照。修改记录后先重新生成，再刷新页面。旧 status.md 可只读查看。安装与恢复不迁移任务。
+离开源码目录也可运行 `node ~/.agents/skills/task-workspace/scripts/workflow.mjs board`。首次生成时初始化工作区。AI 在 tasks/ 下维护 TASK.md（`create` 支持 `--kind light|bug|full` 轻量、Bug 与完整三档骨架），归档在 archive/，项目卡在 knowledge/。源码的 board.html 是空模板，工作区的 BOARD.html 是包含活动任务正文的私有快照。修改记录后先重新生成，再刷新页面。旧 status.md 可只读查看。安装与恢复不迁移任务。
 
 安装、更新、恢复写入前都会保留受影响的原件，另可执行 `node devkit.mjs backup`。在 ~/.agents/backups/dev-kit/ 查备份 ID。先 `node devkit.mjs restore <ID>` 核对，确认后加 --apply。手工快照与自动更新前备份范围不同。中断时先预览中断备份，不盲目覆盖。
 
