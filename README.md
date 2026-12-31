@@ -58,8 +58,8 @@ node devkit.mjs install --verbose
 
 | 需要什么 | 安装指南 | Skill 接入 |
 |---|---|---|
-| 网页、截图和业务验收 | [Playwright CLI](docs/installation.md#playwright-cli) | 单独装官方手册 |
-| 性能与深度网络 | [Chrome DevTools](docs/installation.md#chrome-devtools-cli) | 定位 npm 随包手册 |
+| 网页、截图和业务验收 | [Playwright CLI](docs/installation.md#playwright-cli) | 定位 Bun 随包手册 |
+| 性能与深度网络 | [Chrome DevTools](docs/installation.md#chrome-devtools-cli) | 定位 Bun 随包手册 |
 | 点名使用 Ego | [Ego Browser](docs/installation.md#ego-browser) | 随应用完成首次设置 |
 | SQL 和 Redis | [DBX CLI](docs/installation.md#dbx-cli) · [DBX MCP](docs/installation.md#redis-与-dbx-mcp) | SQL 用 DBX 内置手册，Redis 用自有 Skill |
 | 接口与已有套件 | [Apifox CLI](docs/installation.md#apifox-cli) | 官方交互安装器选择全局 Skill |
@@ -137,6 +137,15 @@ node devkit.mjs install --clients antigravity-cli,claude-desktop
 ## 换电脑与升级
 
 新电脑重复快速开始。以后新装客户端或更新厂商工具时，重跑 `doctor`，核对后执行 `install --apply`。各台电脑保留自己的路径、授权和安装记录。
+
+维护升级 4 个 Bun 全局 CLI 与官方 Skill 时，先联网预览，再按需执行：
+
+```sh
+node devkit.mjs upgrade
+node devkit.mjs upgrade --apply
+```
+
+`upgrade` 会比对 4 个 npm 包最新版本、Apifox 远端 `index.json` 的 sha256 与 Dev Kit 自身版本。`--apply` 用一条 `bun add -g` 升级过期包，刷新非软链的过期 `dbx` / `apifox-cli` 手册（`--copy` 模式同时刷新随包副本），提示重启 `chrome-devtools` daemon，并重跑 `doctor` 验证六端入口。`ego-browser` 需单独运行 `ego-browser upgrade`，默认不自动重启应用。
 
 首次迁移旧入口时，去掉 `--clients` 让已接入的客户端一起更新。从 2.2 升级会将仍匹配安装记录的 `database-query` 旧入口和关联链接移入本机备份。保留已有自定义改动和官方 DBX。没有安装记录时，不根据同名文件推断归属。
 

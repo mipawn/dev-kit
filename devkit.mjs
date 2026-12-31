@@ -2,11 +2,13 @@
 import { parseArgs } from 'node:util';
 import { printError } from './scripts/report.mjs';
 import { manage } from './scripts/install.mjs';
+import { upgrade } from './scripts/upgrade.mjs';
 
 const help = `Dev Kit  ·  本机开发能力与任务管理
   node devkit.mjs doctor                 检查配置、工具与官方 Skill（不联网）
   node devkit.mjs install                预览首次安装
   node devkit.mjs update                 预览更新及旧入口迁移
+  node devkit.mjs upgrade                联网检查 CLI、官方 Skill 与 Dev Kit 版本（--apply 执行升级）
   node devkit.mjs backup                 备份受管文件与入口
   node devkit.mjs restore <备份ID>       预览恢复
   node devkit.mjs redis --help          查看 DBX Redis 命令用法
@@ -39,7 +41,8 @@ async function main() {
   });
   if (!command || command==='help' || values.help) return console.log(help);
   if (extra.length || (id && command!=='restore')) throw Error('参数多余，请查看 --help');
-  if (!['install','update','doctor','backup','restore'].includes(command)) throw Error('未知命令，请查看 --help');
+  if (!['install','update','upgrade','doctor','backup','restore'].includes(command)) throw Error('未知命令，请查看 --help');
+  if (command==='upgrade') return await upgrade(values);
   manage(command,id,values);
 }
 

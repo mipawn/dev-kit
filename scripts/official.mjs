@@ -17,7 +17,7 @@ export function executable(command) {
   }
 }
 
-function manual(dir,name) {
+export function manual(dir,name) {
   const file = path.join(dir,'SKILL.md');
   const info = stat(file);
   if (!info?.isFile() || info.size>1024*1024) return;
@@ -28,35 +28,30 @@ function manual(dir,name) {
   if (id===name) return hash(bytes);
 }
 
-// 只探测本机全局安装。保留稳定包路径，避免链接到 pnpm 内部的版本目录。
-function packageSkill(bin,pkg,name) {
-  const dir = fs.realpathSync(path.dirname(bin));
-  const roots = [path.join(dir,'node_modules'),path.resolve(dir,'../lib/node_modules')];
-  const global = path.join(dir,'global');
-  if (stat(global)?.isDirectory()) {
-    for (const v of fs.readdirSync(global)) {
-      if (/^\d+$/.test(v)) roots.push(path.join(global,v,'node_modules'));
-    }
-  }
-  if (dir===path.join(home,'.local/bin')) {
-    roots.push(path.join(home,'.local/share/codex-cli-tools/node_modules'));
-  }
-  const found = new Map();
-  for (const root of roots) {
-    const base = path.join(root,pkg);
-    const file = path.join(base,'package.json');
-    if (!stat(file)?.isFile()) continue;
-    const data = JSON.parse(fs.readFileSync(file,'utf8'));
-    const folder = path.join(base,'skills',name);
-    const digest = data.name===pkg && manual(folder,name);
-    if (digest) found.set(fs.realpathSync(folder),{folder,digest,version:data.version});
-  }
-  if (found.size>1) throw Error('多个候选安装源');
-  return found.values().next().value;
+export function bunGlobalModules() {
+  return path.join(home,'.bun','install','global','node_modules');
 }
 
-function source(name,spec,bin) {
-  if (spec.package) return packageSkill(bin,spec.package,name);
+export function bunPackage(pkg) {
+  const base = path.join(bunGlobalModules(),...pkg.split('/'));
+  const file = path.join(base,'package.json');
+  if (!stat(file)?.isFile()) return;
+  const data = JSON.parse(fs.readFileSync(file,'utf8'));
+  if (data.name!==pkg) return;
+  return {base,version:data.version};
+}
+
+// 只定位 Bun 全局安装目录（Windows/macOS 统一路径 ~/.bun/install/global/node_modules/<pkg>）。
+export function packageSkill(pkg,name) {
+  const installed = bunPackage(pkg);
+  if (!installed) return;
+  const folder = path.join(installed.base,'skills',name);
+  const digest = manual(folder,name);
+  if (digest) return {folder,digest,version:installed.version};
+}
+
+function source(name,spec) {
+  if (spec.package && spec.link) return packageSkill(spec.package,name);
   if (!spec.directory) return;
   const folder = path.join(home,spec.directory);
   const digest = manual(folder,name);
@@ -101,7 +96,7 @@ function inspect(name,spec,{clients,copy,plan,links,report}) {
     const reason = digest ? '已有手册，未找到命令 ' : '未找到命令 ';
     return report(reason+spec.command,spec.purpose+'。先查 PATH，确认缺失后按需安装\n    '+spec.install+'\n    '+step);
   }
-  const upstream = source(name,spec,bin);
+  const upstream = source(name,spec);
   const planned = new Map();
   const link = (rel,target) => {
     const to = path.relative(path.dirname(local(rel)),target);

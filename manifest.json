@@ -41,19 +41,20 @@
     "playwright-cli": {
       "command": "playwright-cli",
       "package": "@playwright/cli",
-      "hint": "核对同名目录后安装或刷新手册\n    playwright-cli install --skills=agents --global",
+      "link": true,
+      "hint": "定位 ~/.bun/install/global/node_modules/@playwright/cli/skills/playwright-cli，按指南核对入口；复制模式可运行\n    playwright-cli install --skills=agents --global",
       "label": "Playwright CLI",
       "purpose": "日常页面操作与验收",
-      "install": "npm install -g @playwright/cli@latest"
+      "install": "bun add -g @playwright/cli@latest"
     },
     "chrome-devtools-cli": {
       "command": "chrome-devtools",
       "package": "chrome-devtools-mcp",
       "link": true,
-      "hint": "用 npm root -g 定位 chrome-devtools-mcp/skills/chrome-devtools-cli，按指南核对入口",
+      "hint": "定位 ~/.bun/install/global/node_modules/chrome-devtools-mcp/skills/chrome-devtools-cli，按指南核对入口",
       "label": "Chrome DevTools",
       "purpose": "性能与深度网络诊断",
-      "install": "npm install -g chrome-devtools-mcp@latest"
+      "install": "bun add -g chrome-devtools-mcp@latest"
     },
     "ego-browser": {
       "command": "ego-browser",
@@ -66,17 +67,20 @@
     },
     "dbx": {
       "command": "dbx",
+      "package": "@dbx-app/cli",
       "hint": "先运行 dbx agent status，确认后安装或刷新手册\n    dbx agent setup",
       "label": "DBX",
       "purpose": "核对 SQL 和数据库结构",
-      "install": "npm install -g @dbx-app/cli"
+      "install": "bun add -g @dbx-app/cli@latest"
     },
     "apifox-cli": {
       "command": "apifox",
+      "package": "apifox-cli",
+      "skillIndex": "https://apifox.com/.well-known/agent-skills/index.json",
       "hint": "在交互安装器中选择全局 apifox-cli\n    npx skills add https://apifox.com",
       "label": "Apifox CLI",
       "purpose": "接口契约和套件",
-      "install": "npm install -g apifox-cli@latest"
+      "install": "bun add -g apifox-cli@latest"
     }
   },
   "tools": {

@@ -12,9 +12,9 @@ export function printError(message) {
   console.error(mark('✗',31,process.stderr)+' '+message);
 }
 
-const ok = text => console.log('  '+mark('✓',32)+' '+text);
-const note = text => console.log('  '+mark('·',36)+' '+text);
-const warn = text => console.log('  '+mark('!',33)+' '+text);
+export const ok = text => console.log('  '+mark('✓',32)+' '+text);
+export const note = text => console.log('  '+mark('·',36)+' '+text);
+export const warn = text => console.log('  '+mark('!',33)+' '+text);
 
 function clientsSummary(clients,copy,opts,actions) {
   console.log('\n客户端入口（按目录识别）');

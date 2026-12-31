@@ -9,8 +9,8 @@
 | 目标 | 需要安装 | 还要单独装官方 Skill 吗 |
 |---|---|---|
 | 需求分析、审查、管理本地任务 | [Node.js](#nodejs-和-fnm) 和至少一个本地客户端 | 13 个自有 Skill 随包提供 |
-| 网页操作、截图、业务端测 | [Playwright CLI](#playwright-cli) 和可用浏览器 | 是，运行官方安装命令 |
-| 性能、深度网络分析 | [Chrome DevTools CLI](#chrome-devtools-cli) 和 Chrome | 手册随 npm 包提供 |
+| 网页操作、截图、业务端测 | [Playwright CLI](#playwright-cli) 和可用浏览器 | 手册随 Bun 全局包提供 |
+| 性能、深度网络分析 | [Chrome DevTools CLI](#chrome-devtools-cli) 和 Chrome | 手册随 Bun 全局包提供 |
 | 点名使用 Ego | [ego(lite)](#ego-browser) | 随应用提供，完成首次设置 |
 | SQL、库表结构 | [DBX CLI](#dbx-cli) | 是，执行 `dbx agent setup` |
 | Redis | [DBX 原生服务](#redis-与-dbx-mcp) | 使用自有 redis-inspection |
@@ -44,35 +44,32 @@
 
 常规浏览器任务优先使用。[官方安装说明](https://github.com/microsoft/playwright-cli#installation) · [Skill 安装](https://github.com/microsoft/playwright-cli#installing-skills)
 
-**macOS 和 Windows** 都可用下面的 npm 命令。已用 pnpm 全局管理该工具的电脑沿用 `pnpm add -g @playwright/cli@latest`，避免重复安装。已有 CLI 时从版本检查开始。
+**macOS 和 Windows** 统一使用 Bun 全局安装，包目录为 `~/.bun/install/global/node_modules/@playwright/cli`。已有 CLI 时从版本检查开始。
 
 ```sh
-npm install -g @playwright/cli@latest
+bun add -g @playwright/cli@latest
 playwright-cli --version
 playwright-cli install --help
-playwright-cli install --skills=agents --global
 ```
 
-**接入。** 核对 `~/.agents/skills/playwright-cli/SKILL.md`。各版本的默认目录可能不同，请显式指定 `agents`。仅在 Claude 缺少入口且使用复制模式时，再用 `playwright-cli install --skills=claude --global`。缺少浏览器时先看 `playwright-cli install-browser --help`，按实际版本和授权选择浏览器。接入已登录的 Chrome 可能另需扩展，安装 Skill 不会建立浏览器会话。
+**接入。** 链接模式下 Dev Kit 直接软链 `~/.bun/install/global/node_modules/@playwright/cli/skills/playwright-cli` 到 `~/.agents/skills/playwright-cli`。复制模式下可运行 `playwright-cli install --skills=agents --global`（Claude 独立入口可用 `--skills=claude --global`），或由 `node devkit.mjs upgrade --apply` 刷新副本。缺少浏览器时先看 `playwright-cli install-browser --help`，按实际版本和授权选择浏览器。接入已登录的 Chrome 可能另需扩展，安装 Skill 不会建立浏览器会话。
 
-**更新与验证。** 用原包管理器更新 CLI，确认本地手册没有自定义内容后，再执行对应的手册安装命令。重跑 Dev Kit，核对入口与随包手册是否一致。若版本未核实，用 `npm root -g` 或 `pnpm root -g` 定位 `@playwright/cli`，对照本机版本的安装说明。
+**更新与验证。** 推荐用 `node devkit.mjs upgrade` 预览、`node devkit.mjs upgrade --apply` 升级，或手动执行 `bun add -g @playwright/cli@latest`。重跑 Dev Kit `doctor`，核对入口与随包手册是否一致。
 
 ### Chrome DevTools CLI
 
 只在性能、请求时序或深度网络诊断时使用。[官方 CLI 和手册说明](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/cli.md)
 
-**macOS 和 Windows** 先安装或确认可用的 [Chrome](https://www.google.com/chrome/)。下面使用 npm 全局安装。先核对工具自身的 Node 版本要求，Dev Kit 能运行不保证最新的 CLI 也能运行。
+**macOS 和 Windows** 先安装或确认可用的 [Chrome](https://www.google.com/chrome/)。下面统一使用 Bun 全局安装，先核对工具自身的 Node 版本要求。
 
 ```sh
-npm view chrome-devtools-mcp@latest engines
-npm install -g chrome-devtools-mcp@latest
+bun add -g chrome-devtools-mcp@latest
 chrome-devtools --help
-npm root -g
 ```
 
-**接入。** 在最后一条命令给出的目录下找 `chrome-devtools-mcp/skills/chrome-devtools-cli/SKILL.md`。链接模式下 Dev Kit 尝试从常见全局路径定位并补链。若存在多个候选，macOS 用 `command -v chrome-devtools`，Windows 用 `Get-Command chrome-devtools -All` 确认当前命令。复制模式下将 `chrome-devtools-cli` 文件夹按上文接入共享目录和需要独立入口的客户端。
+**接入。** Dev Kit 直接从 `~/.bun/install/global/node_modules/chrome-devtools-mcp/skills/chrome-devtools-cli` 定位随包手册。链接模式下自动补链；复制模式下将 `chrome-devtools-cli` 文件夹按上文接入共享目录和需要独立入口的客户端（`node devkit.mjs upgrade --apply` 会自动刷新副本）。
 
-**更新与验证。** 用原渠道更新，npm 可重新执行上面的安装命令。升级后重跑 Dev Kit，检查链接和手册。手动复制的副本需另行核对。诊断前按需运行 `chrome-devtools status` 查看运行状态。
+**更新与验证。** 推荐用 `node devkit.mjs upgrade` 预览、`node devkit.mjs upgrade --apply` 升级，或手动执行 `bun add -g chrome-devtools-mcp@latest`。升级后重启 daemon（`chrome-devtools stop && chrome-devtools start`），再重跑 `doctor` 验证。诊断前按需运行 `chrome-devtools status` 查看运行状态。
 
 ### Ego Browser
 
@@ -89,10 +86,10 @@ npm root -g
 
 用于已授权的 SQL、结构和落库核对。[DBX 官方安装与 Agent 接入](https://dbxio.com/cn/docs/cli)
 
-**macOS 和 Windows** 可用 npm，也可从官方文档选择对应系统的原生发行包，二选一。仅使用原生包时将解压后的程序目录加入用户 PATH。
+**macOS 和 Windows** 统一推荐 Bun 全局安装，也可从官方文档选择对应系统的原生发行包，二选一。仅使用原生包时将解压后的程序目录加入用户 PATH。
 
 ```sh
-npm install -g @dbx-app/cli
+bun add -g @dbx-app/cli@latest
 dbx --version
 dbx agent status
 dbx agent setup
@@ -101,7 +98,7 @@ dbx agent status
 
 **接入。** `setup` 将内置手册安装到 `~/.agents/skills/dbx`。仅当 Claude 需要独立副本时，先确认目标没有自定义改动，再执行 `dbx agent setup --skills-dir "$HOME/.claude/skills"`。有冲突先核对归属，不加 `--force`。由本人在 DBX 设置连接与权限，不把账号或连接参数写入 Dev Kit。
 
-**更新与验证。** npm 安装可用 `npm install -g @dbx-app/cli@latest`。原生包按原渠道更新。重新执行 `dbx agent setup` 和 `dbx agent status`，再运行 Dev Kit。入口与厂商清单匹配仅说明入口文件一致，不会发起实际查询。
+**更新与验证。** 推荐用 `node devkit.mjs upgrade --apply` 一并升级并补跑 `dbx agent setup`，或手动执行 `bun add -g @dbx-app/cli@latest && dbx agent setup`。原生包按原渠道更新。再运行 `doctor` 核对入口与厂商清单一致。
 
 ### Redis 与 DBX MCP
 
@@ -120,7 +117,7 @@ Redis 使用随包的 `redis-inspection`。需要另装原生 `dbx-mcp`，安装
 **macOS 和 Windows** 在业务仓库外执行。已有 CLI 时先检查版本，无需重复安装。
 
 ```sh
-npm install -g apifox-cli@latest
+bun add -g apifox-cli@latest
 apifox --version
 apifox --help
 npx skills add https://apifox.com
@@ -128,7 +125,7 @@ npx skills add https://apifox.com
 
 **接入。** 最后一条命令进入交互安装器。确认来源后选择 `apifox-cli`、用户级全局范围和目标客户端，检查 `~/.agents/skills/apifox-cli/SKILL.md`。复制模式下按需为 Claude Code 选择单独入口。由本人在官方工具完成登录，不将凭据粘贴到对话、命令行或文档。
 
-**更新与验证。** npm 安装可重新执行上面的 CLI 安装命令。需要刷新 Skill 时通过原交互渠道重新选择该项，避免覆盖自定义文件。运行 `doctor --verbose` 并在客户端核对。当前 Dev Kit 只能识别入口，显示“版本未核实”不要求重新安装。
+**更新与验证。** 推荐用 `node devkit.mjs upgrade` 预览远端 `index.json` 的 sha256 与 CLI 版本，`node devkit.mjs upgrade --apply` 升级并自动校验拉取 `SKILL.md`。也可手动重跑 `bun add -g apifox-cli@latest` 或通过原交互渠道刷新 Skill。运行 `doctor --verbose` 并在客户端核对。
 
 ## 开发环境
 
@@ -208,9 +205,13 @@ CLI 与手册由不同步骤安装。先用 `doctor --verbose` 核对命令位�
 
 CLI 还会读取 `~/.gemini/antigravity-cli/skills` 和 `~/.gemini/skills`。遇到同名覆盖提示先核实实际加载路径，再决定如何处理旧副本。不要整目录替换。
 
+**如何批量检查和升级官方 CLI 与 Skill？**
+
+运行 `node devkit.mjs upgrade` 联网预览（比对 4 个 npm 包最新版本、Apifox 远端 `index.json` 的 sha256 与 Dev Kit 自身版本）。确认后运行 `node devkit.mjs upgrade --apply`：用一条 `bun add -g` 升级过期包，刷新非软链的过期 `dbx` / `apifox-cli` 手册（`--copy` 模式同时刷新随包副本），提示重启 `chrome-devtools` daemon，并自动重跑 `doctor` 验证六端入口。`ego-browser` 会单独提示 `ego-browser upgrade`，默认不自动重启应用。
+
 **出现“版本未核实”，需要重装吗？**
 
-不需要。它表示入口存在，但当前没有可靠版本依据。若工具曾升级或命令参数出现差异，先查本机 `--help`，再按原渠道刷新手册。Dev Kit 不联网查询最新版本。
+不需要。`doctor` 为纯本地只读检查，不联网查询最新版本。需要比对远端最新版本时请使用 `node devkit.mjs upgrade`。
 
 **看到“需确认”或“拟接管”怎么办？**
 
